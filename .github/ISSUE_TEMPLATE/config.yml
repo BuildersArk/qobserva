@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://qobserva.com/docs.html
+    about: Installation, the @observe_run decorator and SDK examples.
+  - name: Security report
+    url: https://github.com/BuildersArk/qobserva/blob/main/SECURITY.md
+    about: Please report security problems privately by email, not in a public issue.

@@ -232,31 +232,22 @@ export const apiService = {
   },
 
   // Get run details
-  getRun: async (project: string, runId: string): Promise<{
+  getRun: async (_project: string, runId: string): Promise<{
     event: Event;
     analysis: Analysis;
   }> => {
-    // Try the project-specific endpoint first, fallback to simple run_id
-    try {
-      const [eventRes, analysisRes] = await Promise.all([
-        api.get(`/runs/${project}/${runId}/event`),
-        api.get(`/runs/${project}/${runId}/analysis`),
-      ]);
-      return {
-        event: eventRes.data,
-        analysis: analysisRes.data,
-      };
-    } catch (error) {
-      // Fallback: try without project prefix
-      const [eventRes, analysisRes] = await Promise.all([
-        api.get(`/runs/${runId}`),
-        api.get(`/runs/${runId}/analysis`),
-      ]);
-      return {
-        event: eventRes.data,
-        analysis: analysisRes.data,
-      };
-    }
+    // Run IDs are unique, so the run_id-only endpoints return exactly what the
+    // /runs/{project}/{run_id}/... ones do. Pages often call this before the runs list
+    // (which supplies the project) has loaded; asking with project "default" then gave a
+    // 404 and a second round-trip on every Run Details and Compare page.
+    const [eventRes, analysisRes] = await Promise.all([
+      api.get(`/runs/${runId}`),
+      api.get(`/runs/${runId}/analysis`),
+    ]);
+    return {
+      event: eventRes.data,
+      analysis: analysisRes.data,
+    };
   },
 
   // Health check

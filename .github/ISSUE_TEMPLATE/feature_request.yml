@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest something QObserva should record or show.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem or question you have when testing quantum programs.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+      description: What QObserva could record, compute or show. Mention the SDK fields involved if you know them.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Anything else?
+      description: Workarounds you use today, links to SDK docs, related issues.
