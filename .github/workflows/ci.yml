@@ -75,11 +75,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Build React dashboard
+      - name: Lint and build React dashboard
         working-directory: packages/qobserva_ui_react
         run: |
           npm ci
+          npm run lint
           npm run build
+          npm audit --audit-level=moderate
 
   pypi-install-smoke:
     runs-on: ubuntu-latest

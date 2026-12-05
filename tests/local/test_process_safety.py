@@ -17,6 +17,12 @@ def _sleeper(seconds: int = 30) -> subprocess.Popen:
     """An unrelated program (not QObserva)."""
     return subprocess.Popen([sys.executable, "-c", f"import time; time.sleep({seconds})"])
 
+def _reap(proc: subprocess.Popen) -> None:
+    """Stop a test subprocess and collect its exit status (no ResourceWarning)."""
+    if proc.poll() is None:
+        proc.kill()
+    proc.wait(timeout=10)
+
 @pytest.fixture
 def data_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("QOBSERVA_DATA_DIR", str(tmp_path / "data"))
@@ -39,7 +45,7 @@ def test_down_leaves_a_reused_pid_alone(data_dir):
         assert other.poll() is None, "an unrelated process was stopped"
         assert not pids.pid_path("collector").exists(), "stale pid file should be removed"
     finally:
-        other.kill()
+        _reap(other)
 
 def test_down_leaves_unrelated_process_from_old_style_pid_file_alone(data_dir):
     other = _sleeper()
@@ -48,7 +54,7 @@ def test_down_leaves_unrelated_process_from_old_style_pid_file_alone(data_dir):
         assert process.stop_pid("ui") is False
         assert other.poll() is None
     finally:
-        other.kill()
+        _reap(other)
 
 def test_down_stops_the_recorded_process(data_dir):
     proc = _sleeper()
@@ -66,6 +72,7 @@ def test_up_waits_for_its_own_collector_not_another_one(collector, data_dir, mon
     ours = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(1); raise SystemExit(1)"])
     t0 = time.time()
     assert process.wait_for_collector(ours, timeout_s=15) == "exited"
+    _reap(ours)
     assert time.time() - t0 < 10
 
     # Still alive but never answering: timeout, not "ok".
@@ -73,7 +80,7 @@ def test_up_waits_for_its_own_collector_not_another_one(collector, data_dir, mon
     try:
         assert process.wait_for_collector(alive, timeout_s=2) == "timeout"
     finally:
-        alive.kill()
+        _reap(alive)
 
 def test_up_accepts_the_collector_it_started(data_dir, monkeypatch):
     from conftest import free_port
@@ -138,3 +145,30 @@ def test_dashboard_html_is_revalidated_and_hashed_assets_are_cached(tmp_path, da
     asset = httpx.get(base + "/assets/index-abc123.js", timeout=5)
     assert asset.status_code == 200
     assert asset.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
+def test_dashboard_serves_files_requested_with_a_query_string(tmp_path, data_dir, monkeypatch):
+    """index.html links icons as /favicon.ico?v=7: those must return the file, not index.html."""
+    from types import SimpleNamespace
+
+    import httpx
+    from conftest import free_port
+
+    ui = tmp_path / "ui_dist"
+    ui.mkdir()
+    (ui / "index.html").write_text("<html>app</html>")
+    (ui / "site.webmanifest").write_text('{"name": "QObserva"}')
+    (ui / "favicon.ico").write_bytes(b"ICO-test-bytes")
+    port = free_port()
+    cfg = SimpleNamespace(ui_host="127.0.0.1", ui_port=port, collector_host="127.0.0.1", collector_port=free_port())
+    monkeypatch.setattr(process, "write_pid", lambda *a: None)
+    process._start_static_server(ui, cfg)
+    base = f"http://127.0.0.1:{port}"
+
+    manifest = httpx.get(base + "/site.webmanifest?v=7", timeout=5)
+    assert manifest.status_code == 200 and manifest.json() == {"name": "QObserva"}
+    icon = httpx.get(base + "/favicon.ico?v=7", timeout=5)
+    assert icon.status_code == 200 and icon.content == b"ICO-test-bytes"
+    # SPA routes with a query string still get index.html
+    route = httpx.get(base + "/compare?runA=a&runB=b", timeout=5)
+    assert route.status_code == 200 and route.text == "<html>app</html>"

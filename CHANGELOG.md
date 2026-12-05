@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.1.12 (qobserva 0.1.12 · qobserva-local 0.1.7; qobserva-agent 0.1.5 and qobserva-collector 0.1.6 unchanged)
+
+Maintenance release: the dashboard's dependencies are brought up to date, which clears every open Dependabot
+alert (81), with no change to how the dashboard looks or works. It was checked page by page against 0.1.11 on a copy of
+92 real runs (IBM, Braket, Cirq, PennyLane): every page renders the same.
+
+### Security and dependencies (dashboard)
+- **axios 1.13 → 1.22**, **react-router 6 → 7** (`react-router-dom` 7.18), **vite 5 → 7**, plus updated transitive
+  packages (lodash, follow-redirects, form-data, postcss, rollup, esbuild and others). `npm audit` reports 0
+  vulnerabilities.
+- The lint toolchain moves to **eslint 9 / typescript-eslint 8** with a working configuration. `npm run lint` had
+  never worked, because there was no eslint configuration. CI now runs lint, the build and `npm audit`.
+
+### Fixes
+- **`qobserva up`: the dashboard's icons and web manifest were never served.** The dashboard links them as
+  `/favicon.ico?v=…`. The local server looked up the file with the query string included, found nothing and returned
+  the dashboard page instead. Files are now looked up by their path. Browsers had shown no QObserva icon and logged
+  a manifest syntax error.
+- **Dashboard icon visible on light browser tabs.** The icon was white on transparent and the 16/32 px files were
+  really 96 px. It now uses the same icon set as qobserva.com, and the web manifest is named "QObserva".
+- **Run Details and Compare: no more 404 requests.** These pages first asked for the run with the project
+  `default` before the runs list had loaded, got a 404, then asked again. They now ask once, by run ID.
+
+### Project
+- New `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue templates and a pull request template.
+- Tests: subprocesses started by the process-safety tests are now cleaned up (no `ResourceWarning`). New test for files
+  requested with a query string.
+- `release_testing/sdk_check.ps1` now exits with 1 when any check fails, and with 0 when all pass.
+
 ## 0.1.11 (qobserva 0.1.11 · qobserva-agent 0.1.5; qobserva-collector 0.1.6 and qobserva-local 0.1.6 unchanged)
 
 Follow-up for **qiskit-ibm-runtime 0.52.0** (released 2026-11-10). In 0.52, `qiskit_ibm_runtime.SamplerV2` and

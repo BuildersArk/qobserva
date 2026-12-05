@@ -6,6 +6,7 @@ import sys
 import time
 from pathlib import Path
 from typing import List, Optional
+from urllib.parse import unquote, urlsplit
 
 import httpx
 import psutil
@@ -168,9 +169,11 @@ def _start_static_server(ui_dist_path: Path, cfg) -> int:
             
             # Serve static files, fallback to index.html for SPA routing
             if self.path == '/' or not self.path.startswith('/api'):
-                # Try to serve the requested file
-                file_path = ui_dist_path / self.path.lstrip('/')
-                if file_path.is_file() and file_path.exists():
+                # Try to serve the requested file. Look it up by the URL path only: index.html links
+                # icons as e.g. /favicon.ico?v=7, and with the query string included no file matched,
+                # so those requests got index.html instead of the icon.
+                file_path = ui_dist_path / unquote(urlsplit(self.path).path).lstrip('/')
+                if file_path.is_file():
                     return super().do_GET()
                 # If file doesn't exist, serve index.html (SPA routing)
                 self.path = '/index.html'
