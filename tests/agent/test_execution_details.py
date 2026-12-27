@@ -78,6 +78,24 @@ def test_executor_sampler_options_are_recorded(record):
     assert opts["dynamical_decoupling"]["sequence_type"] == "XX"
     assert sum(ev["artifacts"]["counts"]["histogram"].values()) == ev["execution"]["shots"]
 
+def test_reading_a_twirled_local_job_does_not_break_the_callers_result(record):
+    """qiskit-ibm-runtime 0.53: result() works only once on such a job, and QObserva reads it first."""
+    pytest.importorskip("qiskit_aer")
+    executor = pytest.importorskip("qiskit_ibm_runtime.executor_sampler")
+    from qiskit_ibm_runtime.fake_provider import FakeManilaV2
+    fake = FakeManilaV2()
+    sampler = executor.Sampler(mode=fake)
+    sampler.options.twirling.enable_gates = True
+    returned = []
+
+    def run():
+        returned.append(sampler.run([_isa_bell(fake)], shots=128))
+        return returned[0]
+
+    ev = record("qiskit", run)
+    counts = returned[0].result()[0].data.meas.get_counts()
+    assert counts == ev["artifacts"]["counts"]["histogram"]
+
 def test_aer_simulator_time_is_recorded(record):
     pytest.importorskip("qiskit_aer")
     from qiskit import QuantumCircuit
@@ -101,7 +119,7 @@ def test_braket_local_timeline_and_no_cost(record):
     tl = ev["execution"]["timeline"]
     assert tl["source"] == "braket_task"
     assert _parse(tl["created"]) <= _parse(tl["finished"])
-    assert ev["cost"]["estimated_cost"] is None  # the Tracker records AWS tasks only
+    assert ev["cost"]["estimated_cost"] is None  # local simulations cost nothing
 
 # job.metrics() of a real IBM Quantum Platform job (SamplerV2 on ibm_kingston, job dat9iqjojkfs738qc780,
 # 2026-09-28), recorded during the live check, with the account identity ("caller") removed.

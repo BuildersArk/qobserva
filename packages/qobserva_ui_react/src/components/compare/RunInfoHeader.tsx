@@ -18,7 +18,7 @@ export default function RunInfoHeader({ event, runId, label }: Props) {
       <div className="flex items-center justify-between">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
-            <h3 className="text-lg font-semibold text-white">{label}</h3>
+            <h3 className="font-semibold text-heading">{label}</h3>
             <div className="flex items-center gap-2">
               <CopyableRunId runId={runId} />
               <button
@@ -30,26 +30,21 @@ export default function RunInfoHeader({ event, runId, label }: Props) {
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-4 gap-4 text-sm">
-            <div>
-              <span className="text-dark-text-muted">Project:</span>
-              <span className="text-dark-text ml-2 font-medium">{event.project}</span>
-            </div>
-            <div>
-              <span className="text-dark-text-muted">Provider:</span>
-              <span className="text-dark-text ml-2 font-medium">{event.backend.provider}</span>
-            </div>
-            <div>
-              <span className="text-dark-text-muted">Backend:</span>
-              <span className="text-dark-text ml-2 font-medium">{event.backend.name}</span>
-            </div>
-            <div>
-              <span className="text-dark-text-muted">Time:</span>
-              <span className="text-dark-text ml-2 font-medium">
-                {event.created_at ? format(new Date(event.created_at), 'MMM dd, HH:mm') : 'N/A'}
-              </span>
-            </div>
-          </div>
+          <dl className="grid grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-2 text-sm">
+            {[
+              ['Project', event.project],
+              ['Provider', event.backend.provider],
+              ['Backend', event.backend.name],
+              ['SDK', [event.software?.sdk?.name ?? event.tags?.sdk, event.software?.sdk?.version].filter(Boolean).join(' ') || 'Not recorded'],
+              ['Algorithm', event.tags?.algorithm ?? 'Not tagged'],
+              ['Time', event.created_at ? format(new Date(event.created_at), 'MMM dd, HH:mm') : 'Not recorded'],
+            ].map(([name, value]) => (
+              <div key={name} className="min-w-0">
+                <dt className="text-xs text-dark-text-muted">{name}</dt>
+                <dd className="font-medium truncate" title={value}>{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
     </div>

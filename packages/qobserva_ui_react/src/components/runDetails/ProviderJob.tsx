@@ -68,7 +68,7 @@ export default function ProviderJob({ job, execution }: Props) {
 
   return (
     <div className="card">
-      <h3 className="text-lg font-semibold mb-2 text-white">
+      <h3 className="font-semibold mb-2 text-heading">
         {virtual ? 'Quantum Virtual Machine Job' : TITLES[job.provider || ''] || 'Provider Job'}
       </h3>
       {virtual ? (

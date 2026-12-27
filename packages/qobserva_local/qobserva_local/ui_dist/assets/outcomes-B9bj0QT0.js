@@ -1,0 +1,1 @@
+function c(e){const a=e.artifacts?.counts?.histogram??e.artifacts?.probabilities?.values,r=Object.entries(a??{}),s=r.reduce((t,[,o])=>t+Number(o),0);return s>0?Object.fromEntries(r.map(([t,o])=>[t,Number(o)/s])):void 0}function i(e,a){return Object.entries(e).reduce((r,[s,t])=>r+Math.min(t,a[s]??0),0)}export{i as a,c as o};

@@ -103,6 +103,8 @@ def test_database_from_older_collector_is_upgraded(tmp_path, monkeypatch):
     """)
     db.close()
 
+    # An upgrade starts a new process. Without this, an open connection may still remember the newer table layout.
+    monkeypatch.setattr("qobserva_collector.db._engines", {})
     client = TestClient(create_app())
     runs = {r["run_id"]: r for r in client.get("/v1/runs", params={"include_summary": "true"}).json()}
     assert runs["old1"]["algorithm"] == "grover"

@@ -1,0 +1,1 @@
+function s(r){if(r.length===0)return null;const t=[...r].sort((o,e)=>o-e),n=Math.floor(t.length/2);return t.length%2?t[n]:(t[n-1]+t[n])/2}function c(r,t){if(r.length===0)return null;const n=[...r].sort((h,i)=>h-i),o=(n.length-1)*t,[e,l]=[n[Math.floor(o)],n[Math.ceil(o)]];return e+(l-e)*(o-Math.floor(o))}export{s as m,c as q};

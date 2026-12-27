@@ -10,7 +10,7 @@ interface Props {
 export default function ShotEfficiency({ uniqueStates, shots, uniqueStatesRatio, collisionRate }: Props) {
   return (
     <div className="card">
-      <h3 className="text-lg font-semibold mb-4 text-white">Shot Efficiency & Sampling Quality</h3>
+      <h3 className="font-semibold mb-4 text-heading">Shot Efficiency & Sampling Quality</h3>
       <p className="text-sm text-dark-text-muted mb-4">
         Unique states vs total shots. High unique ratio indicates undersampling; low ratio with high collisions suggests concentration.
       </p>

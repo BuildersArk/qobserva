@@ -1,207 +1,498 @@
 QOBSERVA COMMUNITY LICENSE
 
-Version 1.0 – March 2026
-Copyright (c) 2026 BuildersArk LLC
+Version 2.0 - December 2026
+Copyright (c) 2026 BuildersArk LLC. All rights reserved except as expressly
+granted below.
 
-This license governs the use of the QObserva software project and its
-associated components.
-
-This is a source-available license intended to allow individuals,
-researchers, and organizations to use, study, and evaluate QObserva
-while reserving certain commercial rights for BuildersArk LLC.
-
-This license is NOT an OSI-approved open source license.
+License identifier: LicenseRef-QObserva-Community-2.0
 
 ------------------------------------------------------------------------
+SUMMARY (for convenience only; Sections 1 to 22 are the license)
 
-1. Definitions
+  You may, free of charge:
+    - use QObserva by yourself, for any purpose, including paid work;
+    - share one instance among up to three people in an academic or
+      non-profit research group, for non-commercial teaching or research;
+    - let a team evaluate a shared instance for 30 days in total;
+    - read and change the code for those uses, and send changes back;
+    - pass on complete, unmodified copies free of charge;
+    - own, publish and share everything QObserva records about your work.
 
-1.1 "Licensor"
-"Licensor" means BuildersArk LLC.
+  You need a written commercial license to:
+    - share an instance among more people than that;
+    - offer QObserva to others as a service, or sell it;
+    - distribute a modified version, or build a product from its code.
 
-1.2 "Software"
-"Software" means the QObserva codebase and all related packages
-contained within this repository including, but not limited to:
-  - qobserva
-  - qobserva-agent
-  - qobserva-collector
-  - qobserva-local
-  - documentation and configuration files.
+  The QObserva name and logo are not licensed.
 
-1.3 "You" / "Your"
-"You" means an individual or legal entity exercising permissions granted
-under this License.
-
-1.4 "Hosted Service"
-"Hosted Service" means making the Software or any substantial portion of
-its functionality available to third parties over a network including
-but not limited to:
-  - Software-as-a-Service (SaaS)
-  - cloud hosted platforms
-  - managed services
-  - remote monitoring or analytics platforms.
-
-1.5 "Competing Service"
-A Hosted Service that provides quantum observability, telemetry,
-monitoring, analytics, benchmarking, or other functionality materially
-similar to QObserva.
-
-1.6 "Derivative Work"
-Any modification, enhancement, translation, adaptation, or work based
-upon the Software.
-
+  This is a source-available license. It is NOT an open source license and
+  has not been approved by the Open Source Initiative.
 ------------------------------------------------------------------------
 
-2. Grant of Rights
+IMPORTANT: PLEASE READ CAREFULLY. SECTIONS 13 AND 14 DISCLAIM WARRANTIES AND
+LIMIT LIABILITY, INCLUDING LIABILITY FOR LICENSOR'S OWN NEGLIGENCE. BY
+INSTALLING, COPYING, USING, MODIFYING OR DISTRIBUTING THE SOFTWARE, YOU
+ACCEPT THIS LICENSE. IF YOU DO NOT ACCEPT IT, YOU HAVE NO PERMISSION TO DO
+ANY OF THOSE THINGS.
 
-Subject to compliance with this License, Licensor grants You a
-worldwide, non-exclusive, non-transferable, royalty-free license to:
 
-2.1 Use
-Use the Software internally within Your organization for research,
-development, testing, evaluation, and production use.
+1. DEFINITIONS
 
-2.2 Modify
-Modify the Software and create Derivative Works for internal use.
+1.1  "Licensor" means BuildersArk LLC, and its successors and assigns.
 
-2.3 Redistribute Unmodified Copies
-Distribute unmodified copies of the Software provided that:
-  - this License is included in full
-  - all copyright notices remain intact
-  - no attribution notices are removed.
+1.2  "Software" means the QObserva software with which Licensor supplies
+     this License, in source and object form, including the qobserva,
+     qobserva-agent, qobserva-collector and qobserva-local packages, the
+     QObserva dashboard, and their documentation, configuration files, user
+     interface and visual design, and any part of them. It does not include
+     Third-Party Components, or OpenQLogbook, which Licensor offers
+     separately under its own open source license.
 
-2.4 Community Contributions
-Submit improvements, bug fixes, or enhancements to the official QObserva
-repository maintained by BuildersArk LLC.
+1.3  "You" means the individual exercising rights under this License and, if
+     that individual acts for an Organization, that Organization too. An
+     individual who accepts this License for an Organization represents that
+     he or she has authority to do so.
+
+1.4  "Organization" means a legal entity or other body, together with every
+     entity that controls it, is controlled by it, or is under common control
+     with it. "Control" means ownership of more than half of the voting
+     interests, or the power to direct management and policies.
+
+1.5  "Instance" means one running copy of the Software, together with the
+     data store it uses. Copies that share a data store, or that synchronize
+     or combine their data, are one Instance.
+
+1.6  "User" of an Instance means a natural person who views or manages its
+     data through the Software, or whose programs send run data to it.
+     Automated jobs count as the person or persons who operate them. A person
+     who only receives Output, or who only watches while a User shows the
+     Software in a meeting, class or talk, is not a User.
+
+1.7  "Single-User Use" means use of an Instance that has one User. That
+     User may run it on any computer he or she is allowed to use, including a
+     remote or cloud computer.
+
+1.8  "Academic Group Use" means use of an Instance by no more than three
+     Users who are students, staff or members of the same class or research
+     group at an accredited educational institution or non-profit research
+     organization, solely for non-commercial teaching or research. Research
+     is not commercial merely because it is funded by a grant, but it is
+     commercial if it is carried out for, or primarily for the benefit of, a
+     for-profit entity.
+
+1.9  "Shared Use" means any use of an Instance that has more than one User
+     and is not Academic Group Use, however the sharing is arranged. Examples
+     are a shared server, account, login, data folder or remote desktop, and
+     rotating one Instance among several people.
+
+1.10 "Hosted Service" means making the functionality of the Software, or a
+     substantial part of it, available to anyone outside Your Organization
+     over a network, whether or not for payment, and whether as a hosted,
+     managed, embedded or white-label offering. Running an Instance for Your
+     own Single-User Use on infrastructure You rent is not a Hosted Service.
+
+1.11 "Competing Offering" means a product or service made available to third
+     parties that gives users quantum-program observability, telemetry, run
+     tracking, benchmarking or reporting features substantially similar to
+     those of the Software.
+
+1.12 "Modified Version" means a work based on the Software, or containing
+     all or part of it in original or changed form, other than an exact copy.
+
+1.13 "Output" means run records, measurements, charts, reports, exports and
+     screenshots that You produce by using the Software with Your programs.
+
+1.14 "Marks" means the names QObserva and BuildersArk, the QObserva owl
+     logo, and Licensor's other names, logos, icons, domain names and trade
+     dress, whether or not they are registered.
+
+1.15 "Commercial License" means a separate written agreement with Licensor,
+     or an order or subscription that Licensor has accepted in writing, which
+     permits the use in question.
+
+1.16 "Third-Party Components" means software and other material that the
+     Software includes or depends on, and that others license.
+
+
+2. LICENSE GRANT
+
+Subject to Section 3, Licensor grants You a worldwide, non-exclusive,
+non-transferable, non-sublicensable, royalty-free copyright license to do the
+following, and nothing else:
+
+2.1  Use. Install, run and make necessary copies of the Software for
+     Single-User Use and Academic Group Use. Single-User Use may be for any
+     purpose, including commercial work for Your employer or clients. Any
+     number of individuals in one Organization may each make Single-User Use
+     of their own separate Instance.
+
+2.2  Evaluation. Make Shared Use of the Software inside Your Organization, to
+     evaluate it, for no more than thirty (30) days in total. The period
+     starts with the first Shared Use by anyone in the Organization. It is
+     not renewed by reinstalling, by a new version, by a new Instance or by a
+     change of team.
+
+2.3  Modification. Modify the Software, and use the Modified Version, only
+     for uses that Sections 2.1 and 2.2 permit.
+
+2.4  Unmodified copies. Distribute complete and unmodified copies of a
+     released version of the Software, free of charge, together with this
+     License and all notices. Mirrors, package caches and container images
+     that hold the Software unmodified are included.
+
+2.5  Contributing. Copy, modify and publish the Software in a fork of
+     Licensor's official repository, on the same code-hosting service, solely
+     to prepare and submit contributions to Licensor. The fork must keep this
+     License and must not be presented as a separate product.
+
+
+3. CONDITIONS OF THE LICENSE
+
+Each right in Section 2 is granted only on condition that You meet all of the
+requirements below. They define the scope of the license; they are not merely
+promises. Copying, modifying, distributing or using the Software in breach of
+any of them is outside the license and, to the extent the act needs
+Licensor's permission under copyright law, infringes Licensor's copyright.
+They are also contractual obligations.
+
+Unless a Commercial License permits it, You must not, and must not help
+others to:
+
+3.1  Shared Use. Make Shared Use of the Software, except as Section 2.2
+     permits.
+
+3.2  Hosted Service. Provide the Software or a Modified Version as, or as
+     part of, a Hosted Service.
+
+3.3  Competing Offering. Use the code, user interface or documentation of
+     the Software to create, operate or improve a Competing Offering. This
+     does not restrict work that is developed independently and without
+     copying from the Software.
+
+3.4  Sale. Sell, rent, lease, lend for a fee or sublicense the Software, or
+     bundle it with something that is sold. Charging for Your own time,
+     including work in which You make Single-User Use of the Software, is
+     permitted.
+
+3.5  Modified Versions. Distribute, publish or otherwise make available a
+     Modified Version, except as Section 2.5 permits or by submitting it to
+     Licensor.
+
+3.6  Notices. Remove, hide or change any copyright, license, trademark or
+     attribution notice in the Software, or any notice about permitted use
+     that it displays.
+
+3.7  Protective functions. Remove, disable or circumvent any function of the
+     Software that authenticates users or that limits or discloses Shared
+     Use, in order to make a use this License does not permit. Changing or
+     turning off a function for a permitted use is allowed.
+
+3.8  Avoidance. Split, rotate, pool or relay use, or use intermediate
+     software, accounts or entities, so that a use that needs a Commercial
+     License appears not to need one.
+
+3.9  Copies You give to others. Give anyone a copy of the Software without
+     this License. Each recipient receives a license directly from Licensor
+     on these terms. You may not add terms that restrict or expand it.
+
+
+4. WHAT THIS LICENSE DOES NOT RESTRICT
+
+4.1  Your data. Licensor claims no ownership of Your programs, data or
+     Output. You may use, publish and share Output with anyone, for any
+     purpose, including commercially. Giving a person Output does not make
+     that person a User and is not Shared Use.
+
+4.2  Research and criticism. You may publish benchmarks, reviews,
+     comparisons, security research and academic work about the Software,
+     including unfavorable work, with screenshots and short excerpts.
+
+4.3  OpenQLogbook. Nothing in this License limits rights in OpenQLogbook,
+     its specification or records written in its format, or prevents anyone
+     from building tools, including Competing Offerings, that read or write
+     that format without using the Software.
+
+4.4  Rights under law. This License does not limit fair use, fair dealing or
+     any other right that applicable law gives You and that cannot be
+     excluded by agreement.
+
+4.5  Your network. This License does not require You to send data to
+     Licensor, or to give Licensor access to Your systems.
+
+
+5. MARKS
+
+5.1  No license. This License grants no right in the Marks. Licensor
+     reserves all rights in them, including rights under common law and the
+     Lanham Act.
+
+5.2  Permitted references. You may use the names QObserva and BuildersArk in
+     plain text to refer truthfully to the Software or to Licensor, for
+     example "works with QObserva", "recorded with QObserva", or in a
+     citation, review or tutorial. You may show the Marks as they appear in
+     genuine, unaltered screenshots, and in complete, unmodified copies.
+
+5.3  Not permitted. Without Licensor's prior written permission, You must not:
+     (a) use a Mark, or anything confusingly similar, in the name, logo or
+         icon of a product, service, company, package, repository, domain
+         or social-media account, except for the unchanged repository name
+         of a fork under Section 2.5;
+     (b) suggest that Licensor made, sponsors, endorses or is affiliated
+         with You or Your work;
+     (c) alter, recolor, animate or combine the logo with other marks;
+     (d) distribute anything other than an official, unmodified release
+         under a Mark; or
+     (e) apply to register a Mark, or anything confusingly similar.
+
+5.4  Modified Versions. If a Commercial License lets You distribute a
+     Modified Version, You must remove the Marks from it, except where notices
+     require them, unless that Commercial License says otherwise.
+
+5.5  Goodwill. All goodwill from use of the Marks belongs to Licensor.
+
+
+6. OWNERSHIP
+
+6.1  The Software is licensed, not sold. Licensor and its licensors keep all
+     right, title and interest in it. All rights not expressly granted are
+     reserved, and no right arises by implication, estoppel or otherwise.
+
+6.2  You own the original changes You write, subject to Licensor's rights in
+     the Software on which they are based.
+
+6.3  If You send Licensor suggestions or other feedback, Licensor may use
+     them without restriction or payment. Please do not send confidential
+     information as feedback.
+
+
+7. CONTRIBUTIONS
+
+Material that You intentionally submit for inclusion in the Software is
+governed by the QObserva Contributor License Agreement (CLA.md in the
+official repository). To the extent that agreement does not apply, You grant
+Licensor a perpetual, worldwide, irrevocable, royalty-free, transferable and
+sublicensable license to use, reproduce, modify, distribute, relicense and
+commercialize the material, and You represent that You have the right to do so.
+
+
+8. PATENTS
+
+8.1  Licensor grants You a non-exclusive, non-transferable, royalty-free
+     license, under patent claims that Licensor owns or controls and that the
+     Software as Licensor supplies it necessarily infringes, to make and use
+     the Software as this License permits. It does not cover infringement
+     caused by Your modifications, or by combining the Software with other
+     things.
+
+8.2  If You or Your Organization begins a legal claim that the Software, as
+     Licensor supplies it, infringes a patent, all licenses granted to You
+     and Your Organization under this License end on the date of that claim.
+     This does not apply to a claim made only in response to a claim by
+     Licensor.
+
+
+9. THIRD-PARTY COMPONENTS
+
+Third-Party Components are licensed under their own terms, which prevail for
+those components. Nothing in this License restricts rights that those terms
+give You in them.
+
+
+10. LAWFUL AND SAFE USE
+
+10.1 You are responsible for Your use of the Software, for complying with the
+     laws and third-party terms that apply to it (including those of quantum
+     hardware providers), for the charges of those providers, and for backing
+     up Your data.
+
+10.2 You must comply with applicable export-control and sanctions laws. You
+     represent that those laws do not prohibit You from receiving the
+     Software.
+
+10.3 The Software is a development and research tool. It is not designed for
+     use where failure could lead to death, personal injury, or severe
+     physical or environmental damage.
+
+
+11. CONFIRMING COMPLIANCE
+
+If Licensor has reasonable grounds to believe that Your Organization is
+using the Software outside this License, Licensor may ask, no more than once
+in twelve months, for a written statement of how many Users use each Instance
+and for what purpose. You must answer truthfully within thirty (30) days.
+This Section gives Licensor no right to enter Your premises, access Your
+systems or see Your data. It does not apply to an individual who makes
+Single-User Use for himself or herself.
+
+
+12. COMMERCIAL LICENSES
+
+Uses outside Section 2 may be available under a Commercial License. A
+Commercial License prevails over this License for the uses it covers. An
+email, discussion, invoice, or silence is not a Commercial License unless it
+meets Section 1.15. To ask for one, write to support@qobserva.com.
+
+
+13. DISCLAIMER OF WARRANTIES
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE SOFTWARE IS PROVIDED "AS IS",
+"AS AVAILABLE" AND "WITH ALL FAULTS", WITHOUT WARRANTY OF ANY KIND. LICENSOR
+AND ITS LICENSORS AND CONTRIBUTORS DISCLAIM ALL WARRANTIES, EXPRESS, IMPLIED
+OR STATUTORY, INCLUDING ANY WARRANTY OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, ACCURACY, AND ANY WARRANTY
+ARISING FROM COURSE OF DEALING, COURSE OF PERFORMANCE OR USAGE OF TRADE.
+LICENSOR DOES NOT WARRANT THAT THE SOFTWARE WILL BE UNINTERRUPTED, SECURE OR
+FREE OF ERRORS, THAT DATA WILL NOT BE LOST, OR THAT RESULTS, METRICS, COST
+FIGURES OR REPORTS WILL BE CORRECT OR COMPLETE. YOU BEAR THE ENTIRE RISK OF
+USING THE SOFTWARE.
+
+
+14. LIMITATION OF LIABILITY
+
+14.1 TO THE MAXIMUM EXTENT PERMITTED BY LAW, LICENSOR AND ITS MEMBERS,
+     MANAGERS, EMPLOYEES, AGENTS, LICENSORS AND CONTRIBUTORS WILL NOT BE
+     LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, PUNITIVE OR
+     CONSEQUENTIAL DAMAGES, OR FOR LOST PROFITS, REVENUE, BUSINESS, GOODWILL
+     OR DATA, QUANTUM-HARDWARE OR CLOUD CHARGES, OR THE COST OF SUBSTITUTE
+     GOODS OR SERVICES, ARISING FROM THIS LICENSE OR THE SOFTWARE.
+
+14.2 TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE TOTAL LIABILITY OF ALL OF
+     THEM TOGETHER, FOR ALL CLAIMS ARISING FROM THIS LICENSE OR THE SOFTWARE,
+     WILL NOT EXCEED THE GREATER OF (A) THE AMOUNT YOU PAID LICENSOR FOR THE
+     SOFTWARE IN THE TWELVE MONTHS BEFORE THE CLAIM AROSE AND (B) ONE HUNDRED
+     U.S. DOLLARS (US $100).
+
+14.3 THESE LIMITS APPLY TO EVERY KIND OF CLAIM, WHETHER IN CONTRACT, TORT,
+     STRICT LIABILITY OR OTHERWISE, EVEN IF LICENSOR KNEW THAT THE DAMAGE
+     WAS POSSIBLE AND EVEN IF A REMEDY FAILS OF ITS ESSENTIAL PURPOSE. THEY
+     APPLY EVEN IF THE CLAIM ARISES IN WHOLE OR IN PART FROM THE SOLE, JOINT
+     OR CONCURRENT NEGLIGENCE OF LICENSOR OR ANOTHER PROTECTED PERSON.
+
+14.4 Nothing in this License excludes liability that the law does not allow
+     to be excluded. The Software is offered free of charge in reliance on
+     Sections 13 and 14.
+
+
+15. CLAIMS CAUSED BY YOUR DISTRIBUTION OR BREACH
+
+If a third party makes a claim against Licensor because You distributed the
+Software, provided it to others, or used it in breach of this License or of
+the law, You will pay the damages and reasonable legal costs finally awarded
+against Licensor, or agreed by You in settlement, for that claim. This
+applies only to the extent that You caused the claim, and not to the extent
+that Licensor did. Licensor must notify You promptly and let You control the
+defense, and You may not settle in a way that binds Licensor without its
+consent. This Section does not apply to public bodies that are prohibited by
+law from agreeing to it.
+
+
+16. TERMINATION
+
+16.1 End of the license. If You breach this License, Your rights under it
+     end automatically.
+
+16.2 Automatic reinstatement. If it is Your first breach and You stop and
+     correct it within thirty (30) days after You learn of it, or after
+     Licensor notifies You, whichever is earlier, Your rights are reinstated
+     as if they had not ended.
+
+16.3 Exceptions. Section 16.2 does not apply to a deliberate breach of
+     Section 3.2, 3.3, 3.4 or 3.7, or if Licensor has notified You of an
+     earlier breach. Rights lost in those cases return only if Licensor
+     agrees in writing.
+
+16.4 Effect. When Your rights end, You must stop using the Software and
+     delete Your copies of it. You may keep Your data and Output, and may
+     use the Software for up to thirty (30) further days solely to export
+     them. The rights of people who received unmodified copies from You
+     continue as long as they comply with this License.
+
+16.5 Survival. Sections 1, 4.1, 5, 6, 7, 13 to 16 and 18 to 21, and
+     liability for earlier breaches, survive termination.
+
+
+17. VERSIONS OF THIS LICENSE
+
+17.1 Each release of the Software is governed by the version of this License
+     supplied with it. Licensor will not withdraw or change that license for
+     a release You already have, except by termination under Section 16.
+
+17.2 Licensor may offer later releases, or the same release in addition,
+     under other terms. Releases first published under Version 1.0 remain
+     available under Version 1.0.
+
+
+18. EQUITABLE RELIEF
+
+A breach of Section 3 or Section 5 may cause harm that money cannot fully
+repair. Licensor may seek an injunction or other equitable relief for it, in
+addition to any other remedy. Remedies are cumulative.
+
+
+19. GOVERNING LAW AND VENUE
+
+19.1 The laws of the State of Texas, and the federal laws of the United
+     States that apply there, govern this License and any dispute arising
+     from it or the Software, without regard to conflict-of-law rules.
+
+19.2 The state and federal courts located in the State of Texas have
+     exclusive jurisdiction, and each party consents to them. Licensor may
+     also seek injunctive relief, or enforce its intellectual property
+     rights, in any court with jurisdiction.
+
+19.3 The United Nations Convention on Contracts for the International Sale
+     of Goods and the Uniform Computer Information Transactions Act do not
+     apply.
+
+19.4 If You are a consumer, You keep the protection of any mandatory law of
+     the place where You live. If You are a public body that is prohibited
+     by law from accepting this Section, it applies only as far as that law
+     allows.
+
+
+20. U.S. GOVERNMENT USE
+
+The Software is commercial computer software developed entirely at private
+expense. Agencies of the United States Government receive only the rights in
+this License, in accordance with FAR 12.212 and DFARS 227.7202, as applicable.
+
+
+21. GENERAL
+
+21.1 Entire agreement. This License, any Commercial License and the
+     Contributor License Agreement are the entire agreement about their
+     subject matter. For the Software, this License prevails over the terms
+     of any website. Terms in Your purchase orders or similar documents have
+     no effect.
+
+21.2 Assignment. You may not assign this License without Licensor's written
+     consent, except to a successor to all of Your business that accepts it.
+     Licensor may assign it.
+
+21.3 Severability. If a provision cannot be enforced, it applies as far as
+     the law permits, and the rest stays in effect. If that would allow
+     Shared Use, a Hosted Service or a Competing Offering without a
+     Commercial License, the rights in Section 2 do not extend to that use.
+
+21.4 No waiver. A failure or delay to enforce this License is not a waiver.
+     A waiver is valid only in writing, signed by the party giving it.
+
+21.5 Notices. Send notices to Licensor at support@qobserva.com. Licensor may
+     give You notice by email, through a repository or account associated
+     with You, or by any other method reasonably likely to reach You.
+
+21.6 Interpretation. Headings and the Summary do not affect meaning.
+     "Including" means "including without limitation". Examples do not limit
+     general words. The parties intend no partnership or agency, and no third
+     party has rights under this License, except the persons protected by
+     Sections 13 and 14.
+
+
+22. CONTACT
+
+BuildersArk LLC
+support@qobserva.com
+https://qobserva.com
 
 ------------------------------------------------------------------------
-
-3. Restrictions
-
-Without a separate written commercial license from BuildersArk LLC, You
-may NOT:
-
-3.1 Provide as a Hosted Service
-Offer the Software or any Derivative Work as a Hosted Service where the
-primary value derives from the Software's functionality.
-
-3.2 Operate a Competing Service
-Operate or provide a Competing Service using the Software.
-
-3.3 Distribute Modified Versions
-Distribute Derivative Works or modified versions of the Software to
-third parties except when contributing them back to the official
-repository.
-
-3.4 Remove Notices
-Remove, obscure, or alter copyright notices, license notices, or
-attribution statements contained in the Software.
-
-3.5 Misrepresent Origin
-Misrepresent the origin of the Software. If modifications are
-distributed via contributions, they must clearly indicate that they are
-modifications.
-
-3.6 Trademark Usage
-Use the names QObserva, BuildersArk, or related trademarks, logos, or
-branding without written permission from the Licensor.
-
-Nothing in this License grants rights to Licensor trademarks except for
-factual statements such as: "Powered by QObserva".
-
-------------------------------------------------------------------------
-
-4. Third-Party Components
-
-The Software may include or depend on third-party components licensed
-under separate open source or proprietary licenses.
-
-Those licenses apply independently of this License. Nothing in this
-License overrides the terms of third-party licenses.
-
-------------------------------------------------------------------------
-
-5. No Warranty
-
-THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT
-WARRANTY OF ANY KIND.
-
-LICENSOR DISCLAIMS ALL WARRANTIES INCLUDING BUT NOT LIMITED TO:
-  - MERCHANTABILITY
-  - FITNESS FOR A PARTICULAR PURPOSE
-  - NON-INFRINGEMENT.
-
-YOU ASSUME ALL RISKS ASSOCIATED WITH USE OF THE SOFTWARE.
-
-------------------------------------------------------------------------
-
-6. Limitation of Liability
-
-TO THE MAXIMUM EXTENT PERMITTED BY LAW, LICENSOR SHALL NOT BE LIABLE FOR
-ANY DAMAGES ARISING FROM THE USE OR INABILITY TO USE THE SOFTWARE
-INCLUDING BUT NOT LIMITED TO:
-  - DIRECT DAMAGES
-  - INDIRECT DAMAGES
-  - INCIDENTAL DAMAGES
-  - SPECIAL DAMAGES
-  - CONSEQUENTIAL DAMAGES.
-
-------------------------------------------------------------------------
-
-7. Termination
-
-7.1 Breach
-This License terminates automatically if You materially breach its
-terms.
-
-7.2 Cure Period
-Licensor may provide written notice of breach and allow thirty (30) days
-to cure the violation.
-
-7.3 Effect of Termination
-Upon termination You must:
-  - immediately cease use of the Software
-  - destroy all copies of the Software in Your possession.
-
-Sections relating to restrictions, disclaimers, and liability survive
-termination.
-
-------------------------------------------------------------------------
-
-8. Commercial Licensing
-
-Organizations wishing to:
-  - operate QObserva as a Hosted Service
-  - distribute modified versions commercially
-  - build commercial products or services based on QObserva
-
-must obtain a separate commercial license from BuildersArk LLC.
-
-For commercial licensing inquiries contact:
-
-  support@qobserva.com
-
-------------------------------------------------------------------------
-
-9. Contributions
-
-Unless otherwise agreed in writing, any contribution intentionally
-submitted to the QObserva project grants BuildersArk LLC a perpetual,
-worldwide, royalty-free license to use, modify, distribute, sublicense,
-and commercialize such contributions as part of the QObserva project.
-
-------------------------------------------------------------------------
-
-10. Governing Law
-
-This License shall be governed by and construed in accordance with the
-laws of the State of Texas, United States, without regard to
-conflict-of-law principles.
-
-------------------------------------------------------------------------
-
-11. Future Licensing
-
-BuildersArk LLC reserves the right to offer the Software under different
-licensing terms, including commercial licenses or alternative community
-licenses, in the future.
+END OF QOBSERVA COMMUNITY LICENSE, VERSION 2.0

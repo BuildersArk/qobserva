@@ -1,9 +1,11 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
-import { Download, Printer } from 'lucide-react';
+import { Download, FileText } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { apiService } from '../services/api';
 import DateRangePicker from './DateRangePicker';
+import { recall, remember } from '../utils/pageMemory';
+import { ALL_RUNS } from '../utils/useRuns';
 import { exportRunsToCSV } from '../utils/export';
 
 interface Props {
@@ -16,7 +18,6 @@ interface Props {
     algorithm?: string;
   }) => void;
   disabled?: boolean; // Disable filters (e.g., for run details, compare pages)
-  disabledMessage?: string; // Tooltip message when disabled
   visible?: {
     project?: boolean;
     provider?: boolean;
@@ -30,17 +31,18 @@ interface Props {
 export default function FilterRibbon({
   onFilterChange,
   disabled = false,
-  disabledMessage = "Filters are not available for individual run details or comparisons",
   visible = { project: true, provider: true, status: true, time: true, algorithm: false },
   showExport = true,
 }: Props) {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { data: runs = [] } = useQuery({
-    queryKey: ['runs'],
-    queryFn: () => apiService.getRuns({ limit: 1000 }),
+  const { data: options } = useQuery({
+    queryKey: ['filters'],
+    queryFn: () => apiService.getFilterOptions(),
+    refetchInterval: 30_000, // new projects appear without reloading the page
   });
+  const { projects = [], providers = [], statuses = [] } = options ?? {};
   
   // Fetch algorithms if algorithm filter is visible
   const { data: algorithms = [] } = useQuery({
@@ -79,6 +81,18 @@ export default function FilterRibbon({
 
   // Sync filter state with URL params when they change (especially important on FilteredRuns page)
   useEffect(() => {
+    // Back on a page whose filters are not in its URL: show them as they were
+    const saved = recall<{ project: string; provider: string; status: string; timeRange: string; startDate?: string; endDate?: string }>(location.key, 'filters');
+    if (saved && !(urlProvider || urlProject || urlStatus || urlStartDate || urlEndDate)) {
+      setProject(saved.project);
+      setProvider(saved.provider);
+      setStatus(saved.status);
+      setTimeRange(saved.timeRange);
+      setStartDate(saved.startDate);
+      setEndDate(saved.endDate);
+      return;
+    }
+
     // Update provider
     if (urlProvider) {
       if (urlProvider !== provider) {
@@ -122,21 +136,9 @@ export default function FilterRibbon({
     }
   }, [urlProvider, urlProject, urlStatus, urlStartDate, urlEndDate, isFilteredRunsPage]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Extract unique values for dropdowns
-  const projects = useMemo(() => {
-    const unique = Array.from(new Set(runs.map(r => r.project))).sort();
-    return unique;
-  }, [runs]);
-
-  const providers = useMemo(() => {
-    const unique = Array.from(new Set(runs.map(r => r.provider))).sort();
-    return unique;
-  }, [runs]);
-
-  const statuses = useMemo(() => {
-    const unique = Array.from(new Set(runs.map(r => r.status))).sort();
-    return unique;
-  }, [runs]);
+  useEffect(() => {
+    remember(location.key, 'filters', { project, provider, status, timeRange, startDate, endDate });
+  }, [location.key, project, provider, status, timeRange, startDate, endDate]);
 
   const updateFilters = () => {
     const filters = {
@@ -290,19 +292,15 @@ export default function FilterRibbon({
   }, [project, provider, status, algorithm, startDate, endDate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="bg-dark-surface border-b border-dark-border px-6 py-4 flex items-center gap-4">
-      <div 
-        className="flex items-center gap-4 flex-1"
-        title={disabled ? disabledMessage : undefined}
-      >
+    <div className={disabled ? 'hidden' : 'print:hidden px-6 pt-5 flex items-center gap-2'}>
+      <div className="flex flex-wrap items-center gap-2 flex-1">
         {visible.project !== false && (
           <select
+            aria-label="Project"
             value={project}
             onChange={(e) => handleProjectChange(e.target.value)}
             disabled={disabled}
-            className={`bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-dark-text text-sm ${
-              disabled ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
+            className="field"
           >
             <option value="All">All Projects</option>
             {projects.map((p) => (
@@ -313,12 +311,11 @@ export default function FilterRibbon({
         
         {visible.provider !== false && (
           <select
+            aria-label="Provider"
             value={provider}
             onChange={(e) => handleProviderChange(e.target.value)}
             disabled={disabled}
-            className={`bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-dark-text text-sm ${
-              disabled ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
+            className="field"
           >
             <option value="All">All Providers</option>
             {providers.map((p) => (
@@ -329,12 +326,11 @@ export default function FilterRibbon({
         
         {visible.status !== false && (
           <select
+            aria-label="Status"
             value={status}
             onChange={(e) => handleStatusChange(e.target.value)}
             disabled={disabled}
-            className={`bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-dark-text text-sm ${
-              disabled ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
+            className="field"
           >
             <option value="All">All Statuses</option>
             {statuses.map((s) => (
@@ -345,12 +341,11 @@ export default function FilterRibbon({
         
         {visible.algorithm === true && algorithms.length > 0 && (
           <select
+            aria-label="Algorithm"
             value={algorithm}
             onChange={(e) => handleAlgorithmChange(e.target.value)}
             disabled={disabled}
-            className={`bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-dark-text text-sm ${
-              disabled ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
+            className="field"
           >
             <option value="All">All Algorithms</option>
             {algorithms.map((algo) => (
@@ -363,12 +358,11 @@ export default function FilterRibbon({
         
         {visible.time !== false && (
           <select
+            aria-label="Time range"
             value={timeRange}
             onChange={(e) => handleTimeRangeChange(e.target.value)}
             disabled={disabled}
-            className={`bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-dark-text text-sm ${
-              disabled ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
+            className="field"
           >
             <option value="All Time">All Time</option>
             <option value="Last 24 Hours">Last 24 Hours</option>
@@ -386,8 +380,6 @@ export default function FilterRibbon({
           />
         )}
       </div>
-      
-      <div className="flex-1" />
       
       {!disabled && showExport && (
         <ExportButton 
@@ -416,24 +408,23 @@ function ExportButton({ filters }: { filters: {
 } }) {
   const [isExporting, setIsExporting] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   const isHome = location.pathname === '/';
 
-  const openPrintExport = () => {
+  const createReport = () => {
     const params = new URLSearchParams();
-    params.set('type', 'home');
     if (filters.project) params.set('project', filters.project);
     if (filters.startDate) params.set('startDate', filters.startDate);
     if (filters.endDate) params.set('endDate', filters.endDate);
-    const url = `/report?${params.toString()}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    navigate(`/reports?${params.toString()}`);
   };
 
   // Fetch filtered runs for export
   const { refetch } = useQuery({
     queryKey: ['runs-export', filters],
     queryFn: () => apiService.getRuns({ 
-      limit: 10000, // Get all filtered runs
+      limit: ALL_RUNS,
       ...filters,
     }),
     enabled: false, // Don't fetch automatically, only on demand
@@ -474,12 +465,12 @@ function ExportButton({ filters }: { filters: {
   if (isHome) {
     return (
       <button
-        onClick={openPrintExport}
+        onClick={createReport}
         className="btn-secondary flex items-center gap-2"
-        title="Export dashboard via browser print (Save as PDF)"
+        title="Create a report of these runs"
       >
-        <Printer size={16} />
-        Export PDF
+        <FileText size={16} />
+        Create report
       </button>
     );
   }

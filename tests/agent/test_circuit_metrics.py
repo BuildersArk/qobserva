@@ -104,6 +104,27 @@ def test_pennylane_qnode_specs(record):
     assert cm == {"num_qubits": 3, "depth_post": 3, "two_qubit_gate_count_post": 2,
                   "gate_counts": {"Hadamard": 1, "CNOT": 2}, "source": "qnode"}
 
+def test_pennylane_qnode_as_circuit_param(record):
+    qml = pytest.importorskip("pennylane")
+
+    @qml.qnode(qml.device("default.qubit", wires=2))
+    def bell():
+        qml.Hadamard(0)
+        qml.CNOT([0, 1])
+        return qml.probs()
+
+    @qml.qnode(qml.device("default.qubit", wires=1))
+    def rotated(angle):
+        qml.RX(angle, 0)
+        return qml.probs()
+
+    program = record("pennylane", lambda: bell(), circuit=bell)["program"]
+    assert program["circuit_metrics"]["num_qubits"] == 2 and program["circuit_metrics"]["source"] == "decorator"
+    assert "cx q[0],q[1]" in str(program["circuit"])
+    # The angle of the call is not known here, so nothing is recorded rather than something wrong
+    program = record("pennylane", lambda: rotated(0.3), circuit=rotated)["program"]
+    assert not program.get("circuit_metrics") and not program.get("circuit")
+
 def test_cirq_circuit_param(record):
     cirq = pytest.importorskip("cirq")
     q = cirq.LineQubit.range(3)

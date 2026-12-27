@@ -40,7 +40,7 @@ export default function ExecutionOptions({ options }: Props) {
 
   return (
     <div className="card">
-      <h3 className="text-lg font-semibold mb-2 text-white">Execution Options</h3>
+      <h3 className="font-semibold mb-2 text-heading">Execution Options</h3>
       <p className="text-sm text-dark-text-muted mb-4">
         Error suppression and mitigation settings the primitive ran with. Enabled settings are highlighted.
       </p>

@@ -30,7 +30,7 @@ export default function BatchResults({ batches }: Props) {
 
   return (
     <div className="card">
-      <h3 className="text-lg font-semibold mb-2 text-white">Batch Results</h3>
+      <h3 className="font-semibold mb-2 text-heading">Batch Results</h3>
       <p className="text-sm text-dark-text-muted mb-4">
         One row per circuit execution in this run: a parameter sweep point, a shot-vector group, or a PUB.
       </p>

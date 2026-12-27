@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Event, Analysis } from '../../services/api';
+import { axis, tooltip } from '../../utils/chartStyle';
 import { calculateRunMetrics } from '../../utils/runMetrics';
 
 interface Props {
@@ -36,35 +37,19 @@ export default function TopKComparison({ runA, runB }: Props) {
 
   return (
     <div className="card">
-      <h3 className="text-lg font-semibold mb-4 text-white">Top-K Dominance Comparison</h3>
-      <p className="text-sm text-dark-text-muted mb-4">
-        Probability mass in top states. Higher values indicate better algorithm convergence.
+      <h3 className="font-semibold text-heading">Share of the most likely outcomes</h3>
+      <p className="text-xs text-dark-text-muted mt-0.5 mb-4">
+        How much of each run its 1, 5 and 10 most likely outcomes cover.
       </p>
-      <ResponsiveContainer width="100%" height={300}>
-        <BarChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-          <XAxis 
-            dataKey="category" 
-            stroke="#94a3b8"
-            tick={{ fill: '#94a3b8', fontSize: 12 }}
-          />
-          <YAxis 
-            stroke="#94a3b8"
-            tick={{ fill: '#94a3b8', fontSize: 12 }}
-            label={{ value: 'Probability (%)', angle: -90, position: 'insideLeft', fill: '#94a3b8' }}
-          />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
-              borderRadius: '8px',
-            }}
-            labelStyle={{ color: '#e2e8f0' }}
-            formatter={(value: number) => [`${value.toFixed(3)}%`, 'Probability']}
-          />
-          <Legend wrapperStyle={{ color: '#e2e8f0' }} />
-          <Bar dataKey={runA.label} fill="#3b82f6" radius={[8, 8, 0, 0]} />
-          <Bar dataKey={runB.label} fill="#10b981" radius={[8, 8, 0, 0]} />
+      <ResponsiveContainer width="100%" height={260}>
+        <BarChart data={data} margin={{ top: 4, right: 4, left: -8, bottom: 0 }} barGap={2}>
+          <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+          <XAxis dataKey="category" {...axis} />
+          <YAxis {...axis} axisLine={false} domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
+          <Tooltip {...tooltip} formatter={(value: number, name) => [`${value.toFixed(3)}%`, name]} />
+          <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} formatter={(v) => <span className="text-dark-text-muted">{v}</span>} />
+          <Bar dataKey={runA.label} fill="var(--chart-1)" radius={[4, 4, 0, 0]} barSize={28} />
+          <Bar dataKey={runB.label} fill="var(--chart-2)" radius={[4, 4, 0, 0]} barSize={28} />
         </BarChart>
       </ResponsiveContainer>
     </div>

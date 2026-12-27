@@ -8,7 +8,7 @@ interface Props {
 export default function EffectiveSupport({ effectiveSupportSize, totalStates }: Props) {
   return (
     <div className="card">
-      <h3 className="text-lg font-semibold mb-4 text-white">Effective Support Size</h3>
+      <h3 className="font-semibold mb-4 text-heading">Effective Support Size</h3>
       <p className="text-sm text-dark-text-muted mb-4">
         Number of states covering 95% of probability mass. More intuitive than entropy for understanding algorithm sharpness vs noise.
       </p>

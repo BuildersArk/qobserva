@@ -80,7 +80,7 @@ export default function DateRangePicker({ onDateRangeChange, initialStartDate, i
       {showPicker && (
         <div className="absolute top-full mt-2 right-0 bg-dark-surface border border-dark-border rounded-lg p-4 shadow-xl z-50 min-w-[320px]">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-white">Select Date Range</h3>
+            <h3 className="text-sm font-semibold text-heading">Select Date Range</h3>
             <button
               onClick={() => setShowPicker(false)}
               className="text-dark-text-muted hover:text-dark-text transition-colors"

@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import json, os
 from pathlib import Path
-from jsonschema import Draft202012Validator
 
-_validator: Draft202012Validator | None = None
+_validator = None
 
 def _find_schema_path() -> Path:
     """
@@ -39,6 +38,7 @@ def _find_schema_path() -> Path:
 def validate_event_dict(event: dict) -> list[dict]:
     global _validator
     if _validator is None:
+        from jsonschema import Draft202012Validator  # slow to import; needed only when an event is sent
         schema = json.loads(_find_schema_path().read_text(encoding="utf-8"))
         _validator = Draft202012Validator(schema)
     errors = []

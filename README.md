@@ -1,6 +1,6 @@
 # QObserva
 
-Quantum program observability and benchmarking. Local-first observability for quantum computing.
+Quantum program observability and benchmarking. Local-first, security-first observability for quantum computing.
 
 Think: **Datadog / Prometheus - but for quantum computing SDKs.**
 
@@ -8,9 +8,9 @@ Think: **Datadog / Prometheus - but for quantum computing SDKs.**
 
 ![QObserva dashboard showing a real Qiskit run on IBM ibm_kingston](docs/video/demo.gif)
 
-*A real Qiskit run on IBM's ibm_kingston quantum computer, recorded with `@observe_run`.*
+*A real Qiskit run on IBM's ibm_kingston quantum computer, recorded with `@observe_run`. The later scenes show sample data from local simulators, as labelled.*
 
-
+Full-quality video: [demo.mp4](docs/video/demo.mp4)
 
 ## Quick Start
 
@@ -80,23 +80,22 @@ QObserva provides standardized telemetry, metrics, and visualizations for quantu
 - **Cross-SDK benchmarking**: Compare algorithm behavior across Qiskit, Braket, Cirq, PennyLane, pyQuil, and D-Wave.
 - **Experiment observability**: Track run status, shots, runtimes, and quality metrics over time.
 - **Regression detection**: Catch performance or success-rate regressions across code changes.
-- **Team reporting**: Use dashboard views and generated reports to share outcomes with researchers and engineering teams.
+- **Reporting**: Save reports as PDF or CSV to share results with colleagues.
 - **Backend evaluation**: Compare providers/devices for cost, reliability, and result quality trade-offs.
 
 ### Features
 
 - **Decorator-first instrumentation**: `@observe_run()` decorator with simple API
 - **Multi-SDK support**: Qiskit, Braket, Cirq, PennyLane, pyQuil, D-Wave (all tested)
-- **Professional React dashboard**: Modern dark-themed UI with diverse visualizations
-  - Home dashboard with KPIs, trends, and run tables
-  - Analytics dashboard with performance metrics and comparisons
-  - Algorithm analytics for cross-SDK algorithm comparison
-  - Run details with comprehensive quantum metrics
-  - Compare runs side-by-side
-  - Search and filter capabilities
-  - PDF report generation
+- **Dashboard** with a dark and a light theme
+  - Home with recent runs, runs over time and the most used backends
+  - Run Details in tabs: Results, Statistics, Circuit, Execution and Details, with a drawn circuit diagram
+  - Compare two runs side by side: outcomes, circuits, gates and setup
+  - Run Analytics per backend, and Algorithm Analytics across SDKs
+  - Reports: summary, benchmark, reliability or one run, saved as PDF or CSV
+  - Search and filter
 - **Local-first**: Everything runs locally, no cloud required
-- **Standardized schema**: Common event format across all SDKs
+- **Standardized schema**: Common event format across all SDKs, recorded through the open-source [OpenQLogbook](https://github.com/openqlogbook/spec) format
 - **One-command setup**: `qobserva up` starts everything
 - **Energy metrics**: D-Wave optimization metrics (energy, approximation ratio)
 - **Comprehensive metrics**: Entropy, top-K dominance, shot efficiency, runtime analysis
@@ -159,15 +158,13 @@ Also recorded when the SDK provides them: the provider's job ID (searchable in t
 ### View Dashboard
 
 Open http://localhost:3000 to see:
-- **Home Dashboard**: Real-time run metrics, KPIs, success rate trends, status distribution
-- **Analytics Dashboard**: Comprehensive performance analysis and trends
-- **Algorithms Dashboard**: Algorithm-specific metrics and cross-SDK comparison (requires algorithm tags)
-- **Compare Dashboard**: Side-by-side run comparison
-- **Search Runs**: Find runs by ID, project, provider, backend, or status
-- Backend performance comparisons
-- Cost vs quality analysis (scatter plots)
-- Performance heatmaps
-- And more...
+- **Home**: all runs at a glance, runs over time and the most used backends
+- **Search Runs**: find runs by project, backend, SDK, algorithm or job ID
+- **Compare**: two runs side by side, with outcomes, circuits, gates and setup
+- **Run Analytics**: backends by results and median runtime
+- **Algorithm Analytics**: the same algorithm across SDKs (add an `algorithm` tag, or name runs in the dashboard)
+- **Reports**: summary, benchmark, reliability or single-run reports, as PDF or CSV
+- **Settings**: theme, where your data is stored, and the installed versions
 
 ## Architecture
 
@@ -199,16 +196,16 @@ pip install qobserva-agent[dwave]
 
 ### Python Version Compatibility
 
-Verified by running each SDK's example on Python 3.12, 3.13 and 3.14 (September 2026):
+QObserva 0.2.0 was tested on Python 3.12 with the SDK versions below (December 2026). The SDKs were last checked on 3.13 and 3.14 in September 2026, with the versions listed in [SDK Compatibility](docs/SDK_COMPATIBILITY.md).
 
 | SDK | 3.12 | 3.13 | 3.14 | Notes |
 |-----|------|------|------|-------|
-| **Qiskit** (2.5.2) | ✅ | ✅ | ✅ | |
-| **Braket** (1.127.1) | ✅ | ✅ | ✅ | Python 3.14 now supported |
-| **Cirq** (1.7.0) | ✅ | ✅ | ✅ | |
+| **Qiskit** (2.6.3) | ✅ | ✅ | ✅ | |
+| **Braket** (1.129.0) | ✅ | ✅ | ✅ | Python 3.14 now supported |
+| **Cirq** (1.8.0) | ✅ | ✅ | ✅ | |
 | **PennyLane** (0.45.1) | ✅ | ✅ | ✅ | |
-| **pyQuil** (4.20.0) | ✅ | ❌ | ❌ | pyQuil itself requires Python 3.11–3.12 |
-| **D-Wave** (dimod 0.12.22) | ✅ | ✅ | ✅ | |
+| **pyQuil** (4.24.0) | ✅ | ❌ | ❌ | pyQuil itself requires Python 3.11–3.12 |
+| **D-Wave** (dimod 0.12.24) | ✅ | ✅ | ✅ | |
 
 **Recommendations:**
 - **For all SDKs:** Use **Python 3.12**
@@ -316,19 +313,19 @@ If you run into problems, have questions, or want to request features, please op
 
 ## License
 
-QObserva is provided under the **QObserva Community License v1.0** (source-available).
+QObserva is provided under the **QObserva Community License v2.0** (source-available).
 
-You may use and modify the software internally (including for academic and startup use).
-Offering QObserva as a hosted/SaaS service, distributing modified versions commercially,
-or building commercial products based on QObserva requires a separate commercial license
-from BuildersArk LLC. See the `LICENSE` file for full terms.
+- **Free for one person,** for any purpose, including at work. Any number of people in a company can each run their own.
+- **Free for academic and non-profit groups of up to three people** sharing one instance for non-commercial teaching or research.
+- **Teams sharing one instance** can evaluate it for 30 days. After that, contact support@qobserva.com for team use.
+
+Offering QObserva as a hosted service, distributing modified versions or building commercial products based on it
+requires a separate commercial license from BuildersArk LLC. See the `LICENSE` file for full terms. Versions released
+under v1.0 (0.1.x) stay under v1.0. The recorder, [OpenQLogbook](https://pypi.org/project/openqlogbook/), is open source
+(Apache-2.0).
 
 **Contributors:** By submitting a pull request or contribution, you agree to the
 [Contributor License Agreement (CLA)](CLA.md).
-
-## GitHub SEO Keywords
-
-`quantum-computing`, `qiskit`, `cirq`, `observability`, `monitoring`, `python`, `developer-tools`
 
 ## Support QObserva
 

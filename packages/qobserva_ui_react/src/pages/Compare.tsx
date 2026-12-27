@@ -1,23 +1,23 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
+import { ArrowLeftRight } from 'lucide-react';
 import { apiService } from '../services/api';
+import { useRuns } from '../utils/useRuns';
 import RunSelector from '../components/RunSelector';
 import RunInfoHeader from '../components/compare/RunInfoHeader';
 import MetricComparison from '../components/compare/MetricComparison';
 import CountsComparison from '../components/compare/CountsComparison';
+import AtAGlance from '../components/compare/AtAGlance';
+import SetupDifferences from '../components/compare/SetupDifferences';
+import ExpectationComparison from '../components/compare/ExpectationComparison';
+import { CircuitComparison, GateComparison } from '../components/compare/CircuitComparison';
 import TopKComparison from '../components/compare/TopKComparison';
-import EntropyComparison from '../components/compare/EntropyComparison';
-import logoImage from '../assets/images/qoblogo.png';
 
 export default function Compare() {
   const [searchParams, setSearchParams] = useSearchParams();
   
-  const { data: runs = [], isLoading: runsLoading } = useQuery({
-    queryKey: ['runs'],
-    queryFn: () => apiService.getRuns({ limit: 1000 }),
-    staleTime: 5000,
-  });
+  const { data: runs = [], isLoading: runsLoading } = useRuns();
 
   // Initialize from URL params or defaults
   const [runAId, setRunAId] = useState(() => searchParams.get('runA') || '');
@@ -42,23 +42,17 @@ export default function Compare() {
     setSearchParams(params, { replace: true });
   }, [runAId, runBId, setSearchParams]);
 
-  // Get run info for project lookup
-  const runAInfo = runs.find(r => r.run_id === runAId);
-  const runBInfo = runs.find(r => r.run_id === runBId);
-  const projectA = runAInfo?.project || 'default';
-  const projectB = runBInfo?.project || 'default';
-
   // Fetch full run data
   const { data: runAData, isLoading: loadingA } = useQuery({
     queryKey: ['run', runAId],
-    queryFn: () => apiService.getRun(projectA, runAId),
+    queryFn: () => apiService.getRun(runAId),
     enabled: !!runAId,
     retry: 2,
   });
 
   const { data: runBData, isLoading: loadingB } = useQuery({
     queryKey: ['run', runBId],
-    queryFn: () => apiService.getRun(projectB, runBId),
+    queryFn: () => apiService.getRun(runBId),
     enabled: !!runBId,
     retry: 2,
   });
@@ -71,21 +65,19 @@ export default function Compare() {
   const hasData = runAData && runBData;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <div className="flex items-center justify-between mb-2">
-          <h1 className="text-3xl font-bold text-white">Compare Runs</h1>
-          <img 
-            src={logoImage} 
-            alt="QObserva Logo" 
-            className="h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 lg:h-32 lg:w-32 xl:h-36 xl:w-36 object-contain flex-shrink-0"
-          />
+          <h1 className="text-2xl font-semibold text-heading">Compare Runs</h1>
+          <button type="button" className="btn-secondary flex items-center gap-2" onClick={() => { setRunAId(runBId); setRunBId(runAId); }}>
+            <ArrowLeftRight size={15} />Swap A and B
+          </button>
         </div>
         <p className="text-dark-text-muted">Select two runs to compare metrics, quality, and performance</p>
       </div>
       
       {/* Run Selectors */}
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-2 gap-5">
         <RunSelector
           runs={runs}
           value={runAId}
@@ -110,7 +102,7 @@ export default function Compare() {
       {!isLoading && hasData && runAId && runBId && (
         <>
           {/* Run Info Headers */}
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-2 gap-5">
             <RunInfoHeader 
               event={runAData.event} 
               runId={runAId}
@@ -123,29 +115,24 @@ export default function Compare() {
             />
           </div>
 
-          {/* Metric Comparisons */}
-          <MetricComparison 
-            runA={runAData}
-            runB={runBData}
+          <AtAGlance runA={runAData} runB={runBData} />
+          <SetupDifferences a={runAData.event} b={runBData.event} />
+          <CountsComparison a={runAData.event} b={runBData.event} />
+          <ExpectationComparison a={runAData.event} b={runBData.event} />
+          <CircuitComparison
+            runs={[
+              { name: `Run A: ${runAData.event.backend.name}`, color: 'var(--chart-1)', event: runAData.event },
+              { name: `Run B: ${runBData.event.backend.name}`, color: 'var(--chart-2)', event: runBData.event },
+            ]}
           />
-
-          {/* Top-K Dominance Comparison */}
-          <TopKComparison
-            runA={{ event: runAData.event, analysis: runAData.analysis, runId: runAId, label: 'Run A' }}
-            runB={{ event: runBData.event, analysis: runBData.analysis, runId: runBId, label: 'Run B' }}
-          />
-
-          {/* Entropy Comparison */}
-          <EntropyComparison
-            runA={{ analysis: runAData.analysis, runId: runAId, label: 'Run A' }}
-            runB={{ analysis: runBData.analysis, runId: runBId, label: 'Run B' }}
-          />
-
-          {/* Measurement Results Comparison */}
-          <CountsComparison
-            runA={{ event: runAData.event, runId: runAId, label: 'Run A' }}
-            runB={{ event: runBData.event, runId: runBId, label: 'Run B' }}
-          />
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(26rem,100%),1fr))] gap-5 empty:hidden">
+            <GateComparison a={runAData.event} b={runBData.event} />
+            <TopKComparison
+              runA={{ event: runAData.event, analysis: runAData.analysis, runId: runAId, label: 'Run A' }}
+              runB={{ event: runBData.event, analysis: runBData.analysis, runId: runBId, label: 'Run B' }}
+            />
+          </div>
+          <MetricComparison runA={runAData} runB={runBData} />
         </>
       )}
 

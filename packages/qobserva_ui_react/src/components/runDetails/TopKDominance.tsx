@@ -9,7 +9,7 @@ interface Props {
 export default function TopKDominance({ top1, top5, top10 }: Props) {
   return (
     <div className="card">
-      <h3 className="text-lg font-semibold mb-4 text-white">Top-K Dominance</h3>
+      <h3 className="font-semibold mb-4 text-heading">Top-K Dominance</h3>
       <p className="text-sm text-dark-text-muted mb-4">
         Probability mass in top states. High values indicate algorithm convergence; low values suggest noise-dominated output.
       </p>

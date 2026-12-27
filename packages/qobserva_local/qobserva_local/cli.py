@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import time
 
 import typer
@@ -11,10 +12,24 @@ from .process import (
 )
 from .doctor import run_doctor
 from .docker_mode import compose_up, compose_down
-from .config import load_config
+from .config import LOOPBACK_HOSTS, load_config
 
 app = typer.Typer(help="Run QObserva local stack (collector + UI) with one command.")
 console = Console()
+
+def _shared_use_notice(cfg) -> None:
+    """Shown when other machines can reach this instance. Nothing is reported to anyone."""
+    exposed = [name for name, host in (("collector", cfg.collector_host), ("dashboard", cfg.ui_host))
+               if host not in LOOPBACK_HOSTS]
+    if not exposed:
+        return
+    console.print(f"[yellow]The {' and '.join(exposed)} can be reached from other machines.[/yellow]")
+    if "dashboard" in exposed:
+        console.print("[yellow]The dashboard asks for your QOBSERVA_LOCAL_TOKEN as the password.[/yellow]" if os.getenv("QOBSERVA_LOCAL_TOKEN")
+                      else "[yellow]Anyone who can reach the dashboard can see your runs. Set QOBSERVA_LOCAL_TOKEN to protect it.[/yellow]")
+    elif not os.getenv("QOBSERVA_LOCAL_TOKEN"):
+        console.print("[yellow]Set QOBSERVA_LOCAL_TOKEN so that only you can send and read runs.[/yellow]")
+    console.print("QObserva Local is for one person. For team use: support@qobserva.com")
 
 @app.command()
 def up(mode: str = "native"):
@@ -22,6 +37,8 @@ def up(mode: str = "native"):
     cfg = load_config()
     console.print(f"[bold]Starting QObserva local stack[/bold] (mode={mode})")
     console.print(f"Data dir: {cfg.data_dir}")
+    if mode == "native":
+        _shared_use_notice(cfg)
 
     if mode == "docker":
         compose_up()
@@ -83,6 +100,13 @@ def down(mode: str = "native"):
         console.print("[green]Stopped local processes[/green]")
     else:
         console.print("No running QObserva processes found.")
+
+@app.command(hidden=True)
+def sync(endpoint: str = typer.Option("", help="Ingest URL of your team (default: QOBSERVA_ENDPOINT)"),
+         project: str = typer.Option("", help="Only this project")):
+    """Copy the runs stored on this machine to a team server."""
+    from .sync import run_sync
+    raise typer.Exit(run_sync(endpoint, project))
 
 @app.command()
 def doctor():

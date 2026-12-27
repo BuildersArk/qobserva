@@ -1,16 +1,22 @@
 from __future__ import annotations
 
+import hmac
 import json
 import os
+import platform
 from importlib import metadata
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from .config import LOCAL_ORIGIN_REGEX, is_allowed_origin, load_config
+from openqlogbook import validate_run
+
+from .config import LOCAL_ORIGIN_REGEX, MAX_BODY_BYTES, is_allowed_origin, is_trusted_host, load_config
+from .convert import event_from_run, is_openqlogbook_run
 from .db import Base, get_engine, SessionLocal
 from .models import Run
 from .schema import validate_event_dict
@@ -19,13 +25,18 @@ from .storage import (
     store_analysis_bundle, load_analysis_bundle,
 )
 from .analysis import compute_metrics_and_insights, sampled_shots
-from .summary import dump_summary, run_algorithm, run_summary, upgrade_schema
+from .presented import present_analysis, present_event, restore_leading_zeros
+from .summary import dump_summary, refresh_summaries, run_algorithm, run_summary, upgrade_schema
 
 def _dist_version(dist_name: str) -> str:
     try:
         return metadata.version(dist_name)
     except metadata.PackageNotFoundError:
         return "unknown"
+
+class AlgorithmName(BaseModel):
+    run_ids: List[str] = Field(min_length=1, max_length=10_000)
+    algorithm: Optional[str] = Field(default=None, max_length=200)  # empty: no algorithm
 
 def create_app() -> FastAPI:
     app = FastAPI(title="QObserva Collector", version=_dist_version("qobserva-collector"))
@@ -50,10 +61,19 @@ def create_app() -> FastAPI:
         origin = request.headers.get("origin")
         if request.method not in ("GET", "HEAD", "OPTIONS") and origin and not is_allowed_origin(origin, cfg.cors_origins):
             return JSONResponse(status_code=403, content={"detail": "Origin not allowed"})
+        # With a token set, a foreign page gets nothing without it, whatever name it uses.
+        if not load_config().require_token and not is_trusted_host(request.headers.get("host")):
+            return JSONResponse(status_code=403, content={"detail": "Host not allowed. Add it to QOBSERVA_ALLOWED_HOSTS"})
+        length = request.headers.get("content-length", "0")
+        if "transfer-encoding" in request.headers or not length.isdigit():
+            return JSONResponse(status_code=411, content={"detail": "Content-Length required"})
+        if int(length) > MAX_BODY_BYTES:
+            return JSONResponse(status_code=413, content={"detail": "Request too large"})
         return await call_next(request)
 
     Base.metadata.create_all(bind=get_engine())
     upgrade_schema(get_engine())
+    app.state.refresh = refresh_summaries(get_engine())
 
     def get_db():
         db = SessionLocal()
@@ -105,12 +125,18 @@ def create_app() -> FastAPI:
         if not authorization or not authorization.startswith("Bearer "):
             raise HTTPException(status_code=401, detail="Missing token")
         token = authorization.split(" ", 1)[1].strip()
-        if token != cfg.token:
+        if not hmac.compare_digest(token.encode(), (cfg.token or "").encode()):
             raise HTTPException(status_code=403, detail="Invalid token")
         return True
 
     @app.post("/v1/ingest/run-event")
     def ingest_run_event(event: Dict[str, Any], _auth: bool = Depends(auth), db: Session = Depends(get_db)):
+        """Accepts a QObserva run event or an OpenQLogbook Run record."""
+        if is_openqlogbook_run(event):
+            errs = validate_run(event)
+            if errs:
+                raise HTTPException(status_code=400, detail={"errors": errs})
+            event = event_from_run(event)
         errs = validate_event_dict(event)
         if errs:
             raise HTTPException(status_code=400, detail={"errors": errs})
@@ -141,7 +167,7 @@ def create_app() -> FastAPI:
             artifact_ref=artifact_ref,
             analysis_ref=analysis_ref,
             algorithm=run_algorithm(event),
-            summary=dump_summary(run_summary(event, analysis)),
+            summary=dump_summary(run_summary(restore_leading_zeros(event) or event, present_analysis(event, analysis))),
         )
         db.add(rec)
         db.commit()
@@ -160,7 +186,9 @@ def create_app() -> FastAPI:
         include_summary: bool = False,
         db: Session = Depends(get_db)
     ):
-        q = db.query(Run)
+        # Columns, not objects, and JSON written here: many times faster for thousands of runs.
+        q = db.query(Run.run_id, Run.event_id, Run.created_at, Run.project, Run.provider, Run.backend_name,
+                     Run.status, Run.shots, Run.algorithm, Run.summary)
         if project:
             q = q.filter(Run.project == project)
         if provider:
@@ -176,7 +204,7 @@ def create_app() -> FastAPI:
 
         rows = q.order_by(Run.id.desc()).limit(limit).all()
 
-        def row(r: Run) -> Dict[str, Any]:
+        def row(r: Any) -> Dict[str, Any]:
             summary = json.loads(r.summary) if r.summary else None
             d = {
                 "run_id": r.run_id,
@@ -196,14 +224,21 @@ def create_app() -> FastAPI:
                 d["summary"] = summary
             return d
 
-        return [row(r) for r in rows]
+        return Response(json.dumps([row(r) for r in rows], separators=(",", ":")), media_type="application/json")
+
+    @app.get("/v1/filters", dependencies=[Depends(auth)])
+    def filter_options(db: Session = Depends(get_db)):
+        """What the stored runs can be filtered by."""
+        def values(column: Any) -> List[str]:
+            return sorted((v for (v,) in db.query(column).distinct() if v), key=str.lower)
+        return {"projects": values(Run.project), "providers": values(Run.provider), "statuses": values(Run.status)}
 
     @app.get("/v1/runs/{run_id}", dependencies=[Depends(auth)])
     def get_run(run_id: str, db: Session = Depends(get_db)):
         r = db.query(Run).filter(Run.run_id == run_id).first()
         if not r:
             raise HTTPException(status_code=404, detail="Not found")
-        return load_event_bundle(r.artifact_ref)
+        return present_event(load_event_bundle(r.artifact_ref), r.algorithm)
     
     @app.get("/v1/runs/{project}/{run_id}/event", dependencies=[Depends(auth)])
     def get_run_event(project: str, run_id: str, db: Session = Depends(get_db)):
@@ -211,15 +246,15 @@ def create_app() -> FastAPI:
         r = db.query(Run).filter(Run.run_id == run_id, Run.project == project).first()
         if not r:
             raise HTTPException(status_code=404, detail="Run not found")
-        return load_event_bundle(r.artifact_ref)
+        return present_event(load_event_bundle(r.artifact_ref), r.algorithm)
     
     @app.get("/v1/runs/{project}/{run_id}/analysis", dependencies=[Depends(auth)])
-    def get_run_analysis(project: str, run_id: str, db: Session = Depends(get_db)):
+    def get_project_run_analysis(project: str, run_id: str, db: Session = Depends(get_db)):
         """Get analysis data for a specific run."""
         r = db.query(Run).filter(Run.run_id == run_id, Run.project == project).first()
         if not r:
             raise HTTPException(status_code=404, detail="Run not found")
-        return load_analysis_bundle(r.analysis_ref)
+        return present_analysis(load_event_bundle(r.artifact_ref), load_analysis_bundle(r.analysis_ref))
     
     @app.get("/v1/health")
     def health():
@@ -227,12 +262,16 @@ def create_app() -> FastAPI:
         return {"status": "ok", "pid": os.getpid()}
     
     @app.get("/v1/settings", dependencies=[Depends(auth)])
-    def get_settings():
+    def get_settings(request: Request, db: Session = Depends(get_db)):
         """Get QObserva settings including data directory."""
         cfg = load_config()
         return {
             "data_dir": cfg.data_dir,
             "data_dir_source": "QOBSERVA_DATA_DIR environment variable" if os.getenv("QOBSERVA_DATA_DIR") else "default (platform-specific user data directory)",
+            "runs": db.query(func.count(Run.id)).scalar(),
+            "endpoint": f"{request.base_url}v1/ingest/run-event",
+            "token_required": cfg.require_token,
+            "python_version": platform.python_version(),
             "qobserva_version": _get_installed_version("qobserva"),
             "qobserva_agent_version": _get_installed_version("qobserva-agent"),
             "qobserva_collector_version": _get_installed_version("qobserva-collector"),
@@ -244,7 +283,23 @@ def create_app() -> FastAPI:
         r = db.query(Run).filter(Run.run_id == run_id).first()
         if not r:
             raise HTTPException(status_code=404, detail="Not found")
-        return load_analysis_bundle(r.analysis_ref)
+        return present_analysis(load_event_bundle(r.artifact_ref), load_analysis_bundle(r.analysis_ref))
+
+    @app.post("/v1/runs/algorithm", dependencies=[Depends(auth)])
+    def name_algorithm(body: AlgorithmName, db: Session = Depends(get_db)):
+        """Set the algorithm of stored runs. The recorded events keep the tag they were sent with."""
+        name = (body.algorithm or "").strip() or None
+        updated = 0
+        for i in range(0, len(body.run_ids), 500):
+            updated += (
+                db.query(Run)
+                .filter(Run.run_id.in_(body.run_ids[i:i + 500]))
+                .update({Run.algorithm: name}, synchronize_session=False)
+            )
+        if not updated:
+            raise HTTPException(status_code=404, detail="Runs not found")
+        db.commit()
+        return {"updated": updated, "algorithm": name}
 
     @app.get("/v1/algorithms", dependencies=[Depends(auth)])
     def get_algorithms(

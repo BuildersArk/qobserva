@@ -108,6 +108,7 @@ If the collector can't be reached, QObserva prints one warning to stderr and you
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `QOBSERVA_ALLOWED_HOSTS` | (none) | Comma-separated domain names under which the collector and dashboard may be opened, for example behind your own proxy. IP addresses, `localhost` and names without a dot always work. |
 | `QOBSERVA_ENDPOINT` | `http://127.0.0.1:8080/v1/ingest/run-event` | Collector ingest URL. |
 | `QOBSERVA_API_KEY` | — | Sent as `Authorization: Bearer ...`; must match the collector's `QOBSERVA_LOCAL_TOKEN`. |
 | `QOBSERVA_ASYNC` | `1` | Set `0` to send each run before the decorated function returns. |
@@ -122,5 +123,5 @@ Error messages from failed runs are stored with secret values redacted (API keys
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `QOBSERVA_DATA_DIR` | platform user data dir | Where the SQLite database and run artifacts are stored. |
-| `QOBSERVA_LOCAL_TOKEN` | — | When set, every API call except `/v1/health` requires `Authorization: Bearer <token>`. `qobserva up` passes the token through its dashboard proxy automatically. |
+| `QOBSERVA_LOCAL_TOKEN` | — | When set, every API call except `/v1/health` requires `Authorization: Bearer <token>`. `qobserva up` passes the token through its dashboard proxy automatically, and asks for it as the password when the dashboard is open to other computers (`QOBSERVA_UI_HOST`). |
 | `QOBSERVA_CORS_ORIGINS` | local pages only | Comma-separated browser origins allowed to call the collector directly. By default only `localhost` / `127.0.0.1` pages can. Websites you visit can't write to your collector. |

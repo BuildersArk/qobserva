@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.2.0 (2026-12-27; all packages 0.2.0)
+
+- **Built on OpenQLogbook.** Recording now uses the open-source `openqlogbook` package (Apache-2.0), an open record
+  format for quantum program runs. `@observe_run`, its options, and the stored events are unchanged.
+- **New dashboard design** with a dark and a light theme. Run Details is split into tabs (Results, Statistics, Circuit,
+  Execution, Details), and Home shows runs over time and the most used backends.
+- **Circuit diagrams are drawn** from the recorded OpenQASM or Quil, with zoom and gate details, also for runs you already
+  have. The SDK's text diagram stays available, and is used for circuits that cannot be drawn (conditions, pulses).
+- `circuit=` accepts a PennyLane QNode without parameters. It was ignored before.
+- **Run Analytics was redone**: real numbers per backend and median runtime.
+- **Compare** shows outcomes side by side with their overlap, both circuits, gates used, expectation values and what was
+  set up differently.
+- **Algorithm Analytics compares SDKs**: result quality, runtime, depth, outcomes and circuits for the same algorithm. It
+  used to rank SDKs by how many runs finished, which says nothing about their results.
+  Filter by circuit size to compare like with like; outcomes and circuits are shown for a size the SDKs share.
+- **New reports**, with a live preview: Summary, Benchmark and Reliability, for any period, project, SDK or algorithm,
+  with a comparison to the period before. They show trends when the runs span more than one day, the
+  spread of results and runtimes per SDK, results against circuit depth, and when each failure happened. Save as PDF or download the data as CSV. **Create report** on a run makes a
+  report of that run: results, how it compares with earlier runs, circuit, statistics and the versions needed to repeat it.
+- **A first-run guide** with a program for each SDK, which shows when the first run arrives. New Settings page.
+- **Counts are complete:** Home and the analytics pages stopped at the newest 1,000 runs; they now read all of them, and
+  the collector answers several times faster.
+- **Security:** the collector and the dashboard refuse requests that reach them under another site's domain name (DNS
+  rebinding); add your own names with `QOBSERVA_ALLOWED_HOSTS`. If the dashboard is open to other computers and
+  `QOBSERVA_LOCAL_TOKEN` is set, it asks for the token. Also: security headers, a request size limit, and CSV cells that
+  cannot run as formulas.
+- **A data folder can be moved or restored elsewhere;** runs used to open only from the folder they were recorded in.
+- **Going back from a run returns to the list as it was:** search, filters, table page and position. Run Details has a
+  Back link, and the browser's Back button does the same.
+- **Algorithm names can be added or changed in the dashboard**, for one run (Run Details) or many (Algorithm Analytics).
+  The recorded event keeps the tag it was sent with.
+- **The dashboard loads faster:** its server added up to a second to every request to the collector.
+- **Old Cirq runs are shown correctly.** QObserva 0.1.5 and older saved the outcome `00` as `0`. The zeros are restored
+  when a run is read, if its `target_bitstrings` show the width. The saved files do not change.
+- **The collector also accepts OpenQLogbook records** at the same address, from any tool that writes them.
+- **Licence v2.0:** QObserva Local stays free for one person, including at work and for study. Teams that share one
+  instance can evaluate it for 30 days, then contact support@qobserva.com. Versions up to 0.1.x keep their licence.
+- `qobserva up` prints a notice when the collector or dashboard can be reached from other machines, and the dashboard
+  shows one line when it is opened from another machine. Nothing is reported to anyone.
+- Docker Compose publishes its ports on this machine only (`127.0.0.1`).
+- When a server refuses a run, the agent's warning gives the server's reason.
+- **Cirq 1.8:** the calibration time of a Quantum Virtual Machine run is recorded again. Cirq 1.8 removed
+  `get_calibration()` from jobs, so it is now read from the virtual processor.
+- Dashboard build tools: `semver` 6.3.1 to 6.3.2 (GHSA-rfgr-cjwv-66j6).
+
 ## 0.1.12 (qobserva 0.1.12 · qobserva-local 0.1.7; qobserva-agent 0.1.5 and qobserva-collector 0.1.6 unchanged)
 
 Maintenance release: the dashboard's dependencies are brought up to date, which clears every open Dependabot

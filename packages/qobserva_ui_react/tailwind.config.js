@@ -1,4 +1,7 @@
 /** @type {import('tailwindcss').Config} */
+// Colours are defined once per theme in src/index.css.
+const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 export default {
   content: [
     "./index.html",
@@ -7,21 +10,32 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Named "dark" since the first version; they now follow the chosen theme.
         dark: {
-          bg: '#0f172a',
-          surface: '#1e293b',
-          border: '#334155',
-          text: '#e2e8f0',
-          'text-muted': '#94a3b8',
+          bg: token('bg'),
+          surface: token('surface'),
+          raised: token('raised'),
+          border: token('border'),
+          text: token('text'),
+          'text-muted': token('text-muted'),
         },
+        heading: token('heading'),
         primary: {
-          DEFAULT: '#3b82f6',
-          dark: '#2563eb',
-          light: '#60a5fa',
+          DEFAULT: token('primary'),
+          dark: token('primary-strong'),
+          light: token('primary'),
         },
-        success: '#10b981',
-        warning: '#f59e0b',
-        error: '#ef4444',
+        success: token('success'),
+        warning: token('warning'),
+        error: token('error'),
+      },
+      fontFamily: {
+        sans: ['Inter', '"Segoe UI Variable Text"', '"Segoe UI"', '-apple-system', 'BlinkMacSystemFont', 'Roboto', 'sans-serif'],
+        mono: ['"Cascadia Code"', '"SF Mono"', 'Consolas', 'Menlo', 'monospace'],
+      },
+      boxShadow: {
+        card: 'var(--shadow-card)',
+        pop: 'var(--shadow-pop)',
       },
     },
   },

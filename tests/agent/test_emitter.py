@@ -102,7 +102,8 @@ def test_program_exit_waits_at_most_briefly_for_a_down_local_collector():
             return {{"counts": {{"0": 1}}}}
         run()
     """)
-    baseline = "from qobserva import observe_run"
+    # These load on the first run, not with qobserva, so the comparison has to load them too.
+    baseline = "from qobserva import observe_run; import httpx, jsonschema"
     def elapsed(script: str) -> float:
         t0 = time.monotonic()
         subprocess.run([sys.executable, "-c", script], capture_output=True, timeout=60)

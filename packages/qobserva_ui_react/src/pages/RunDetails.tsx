@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiService } from '../services/api';
 import MetricCard from '../components/MetricCard';
@@ -22,8 +22,12 @@ import { EXACT_TOOLTIP, knownQueueMs, sampledShots, shotsLabel } from '../utils/
 import InputOptions from '../components/runDetails/InputOptions';
 import { calculateRunMetrics } from '../utils/runMetrics';
 import { checkTagWarnings } from '../utils/tagWarnings';
-import { ChevronDown, ChevronUp, AlertTriangle, Info } from 'lucide-react';
+import { AlertTriangle, BarChart3, ChevronDown, ChevronUp, CircuitBoard, FileJson, FileText, Info, Sigma, Timer } from 'lucide-react';
+import RunTabs, { RunTab } from '../components/runDetails/RunTabs';
+import AlgorithmEditor from '../components/algorithms/AlgorithmEditor';
 import CopyableRunId from '../components/CopyableRunId';
+import { formatDuration } from '../utils/duration';
+import StatusBadge from '../components/StatusBadge';
 
 /** Version as stored on the run event (JSON); tolerates null and non-strings. */
 function formatStoredVersion(v: unknown): string {
@@ -43,18 +47,11 @@ export default function RunDetails() {
     rawAnalysis: false,
   });
   
-  // Get run data - try to find project from runs list first
-  const { data: runs = [] } = useQuery({
-    queryKey: ['runs'],
-    queryFn: () => apiService.getRuns({ limit: 1000 }),
-  });
-
-  const run = runs.find(r => r.run_id === runId);
-  const project = run?.project || 'default';
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['run', runId],
-    queryFn: () => apiService.getRun(project, runId!),
+    queryFn: () => apiService.getRun(runId!),
     enabled: !!runId,
     retry: 2,
   });
@@ -102,14 +99,57 @@ export default function RunDetails() {
     }));
   };
 
+  const circuitMetrics = event.program?.circuit_metrics;
+  const depth = circuitMetrics?.depth_post ?? circuitMetrics?.depth_pre;
+  const hasCircuit = !!event.program?.circuit || Object.keys(event.program?.circuit_metrics ?? {}).length > 0;
+  const hasStatistics = runMetrics.top1Probability !== undefined || runMetrics.effectiveSupportSize !== undefined ||
+    runMetrics.uniqueStates !== undefined || (entropy !== undefined && entropy !== null);
+  const outcomes = totalStates || Object.keys(probabilities ?? {}).length;
+  const values = event.artifacts?.expectations?.length ?? 0;
+  const count = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? '' : 's'}`;
+  const tabs: RunTab[] = [
+    {
+      key: 'results', label: 'Results', icon: BarChart3,
+      hint: outcomes ? count(outcomes, 'outcome')
+        : values ? count(values, 'expectation value')
+        : metrics['qc.optimization.energy'] !== undefined ? 'Energy'
+        : 'None recorded',
+    },
+    ...(hasStatistics ? [{ key: 'statistics', label: 'Statistics', icon: Sigma, hint: 'Entropy, top states' }] : []),
+    ...(hasCircuit ? [{
+      key: 'circuit', label: 'Circuit', icon: CircuitBoard,
+      hint: circuitMetrics?.num_qubits !== undefined
+        ? `${count(circuitMetrics.num_qubits, 'qubit')}${depth !== undefined ? `, depth ${depth}` : ''}`
+        : 'Diagram and source',
+    }] : []),
+    {
+      key: 'execution', label: 'Execution', icon: Timer,
+      hint: event.execution.provider_job ? 'Timing, provider job' : 'Timing',
+    },
+    { key: 'details', label: 'Details', icon: FileJson, hint: 'Versions, raw data' },
+  ];
+  const tab = tabs.find((t) => t.key === searchParams.get('tab'))?.key ?? 'results';
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-3xl font-bold text-white mb-2">Run Details</h1>
-        <div className="flex items-center gap-2">
-          <span className="text-dark-text-muted">Run ID:</span>
-          <CopyableRunId runId={runId || ''} truncate={false} />
+        <div className="flex flex-wrap items-center gap-3 mb-1.5">
+          <h1 className="text-2xl font-semibold text-heading">{event.backend.name}</h1>
+          <StatusBadge status={event.execution.status} />
+          <Link to={`/reports?run=${encodeURIComponent(runId!)}`} className="btn-secondary ml-auto inline-flex items-center gap-1.5"><FileText size={15} /> Create report</Link>
         </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-dark-text-muted">
+          <span>{event.project}</span>
+          {event.software?.sdk?.name && <span>{event.software.sdk.name} {event.software.sdk.version}</span>}
+          {event.created_at && <span>{new Date(event.created_at).toLocaleString()}</span>}
+          <CopyableRunId runId={runId || ''} truncate={false} />
+          <AlgorithmEditor key={runId} event={event} />
+        </div>
+        {event.annotations?.leading_zeros_restored && (
+          <p className="mt-2 text-xs text-dark-text-muted">
+            QObserva 0.1.5 and older dropped the leading zeros of Cirq outcomes (00 was saved as 0). They are restored here; the saved run is unchanged.
+          </p>
+        )}
       </div>
 
       {/* Tag-based Warning (if applicable) */}
@@ -171,138 +211,55 @@ export default function RunDetails() {
         </div>
       )}
 
-      {/* Metadata - Moved to top for quick reference */}
-      <div className="card">
-        <h3 className="text-lg font-semibold mb-4 text-white">Run Information</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-          <div className="flex flex-col">
-            <span className="text-dark-text-muted mb-1">Project</span>
-            <span className="text-dark-text font-medium">{event.project}</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-dark-text-muted mb-1">Provider</span>
-            <span className="text-dark-text font-medium">{event.backend.provider}</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-dark-text-muted mb-1">Backend</span>
-            <span className="text-dark-text font-medium">{event.backend.name}</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-dark-text-muted mb-1">Status</span>
-            <span className={`font-medium ${
-              event.execution.status === 'success'
-                ? 'text-success'
-                : event.execution.status === 'failed'
-                ? 'text-error'
-                : 'text-dark-text-muted'
-            }`}>
-              {event.execution.status}
-            </span>
-          </div>
-        </div>
-
-        {/* QObserva versions for this run (event payload; not the live Settings install) */}
-        <div className="mt-4 pt-4 border-t border-dark-border">
-          <h4 className="text-sm font-semibold text-white mb-1">QObserva components (this run)</h4>
-          <p className="text-xs text-dark-text-muted mb-3">
-            Versions stored with this run&apos;s telemetry. Missing values show as — (e.g. runs recorded before this field existed, or not present in the payload).
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-            <div className="flex flex-col">
-              <span className="text-dark-text-muted mb-1">QObserva (meta)</span>
-              <span className="text-dark-text font-medium">
-                {formatStoredVersion(event.software?.qobserva_version)}
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-dark-text-muted mb-1">QObserva Agent</span>
-              <span className="text-dark-text font-medium">
-                {formatStoredVersion(event.software?.agent_version)}
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-dark-text-muted mb-1">QObserva Collector</span>
-              <span className="text-dark-text font-medium">
-                {formatStoredVersion(event.software?.collector_version)}
-              </span>
-            </div>
-          </div>
-        </div>
-        
-        {/* SDK / Python (quantum stack) */}
-        {(event.software?.sdk || event.software?.python_version) && (
-          <div className="mt-4 pt-4 border-t border-dark-border">
-            <h4 className="text-sm font-semibold text-white mb-3">Software environment</h4>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-              {event.software.sdk?.name && (
-                <div className="flex flex-col">
-                  <span className="text-dark-text-muted mb-1">SDK</span>
-                  <span className="text-dark-text font-medium">
-                    {event.software.sdk.name}
-                    {event.software.sdk.version && (
-                      <span className="text-dark-text-muted ml-1">v{event.software.sdk.version}</span>
-                    )}
-                  </span>
-                </div>
-              )}
-              {event.software.python_version && (
-                <div className="flex flex-col">
-                  <span className="text-dark-text-muted mb-1">Python</span>
-                  <span className="text-dark-text font-medium">{event.software.python_version}</span>
-                </div>
-              )}
-            </div>
-          </div>
+      {/* Key figures: only the ones this run has */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-4">
+        {metrics['qc.quality.success_probability'] !== undefined && (
+          <MetricCard label="Shots on target" value={`${(metrics['qc.quality.success_probability'] * 100).toFixed(1)}%`} />
         )}
-        
-        {event.event_id && (
-          <div className="mt-4 pt-4 border-t border-dark-border">
-            <div className="flex flex-col">
-              <span className="text-dark-text-muted text-sm mb-1">Event ID</span>
-              <span className="text-dark-text font-mono text-xs">{event.event_id}</span>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-4 gap-6">
-        {metrics['qc.quality.success_probability'] !== undefined ? (
-          <MetricCard 
-            label="Success Rate" 
-            value={`${(metrics['qc.quality.success_probability'] * 100).toFixed(1)}%`} 
-          />
-        ) : metrics['qc.optimization.energy'] !== undefined ? (
-          <MetricCard 
-            label="Energy" 
-            value={metrics['qc.optimization.energy'].toFixed(4)} 
-          />
-        ) : (
-          <MetricCard label="Success Rate" value="N/A" />
+        {metrics['qc.optimization.energy'] !== undefined && (
+          <MetricCard label="Energy" value={metrics['qc.optimization.energy'].toFixed(4)} />
         )}
         <MetricCard
           label="Shots"
           value={shotsLabel(event.execution.shots, event.execution.exact)}
           title={event.execution.exact ? EXACT_TOOLTIP : undefined}
         />
-        <MetricCard 
-          label="Runtime" 
-          value={event.execution.runtime_ms 
-            ? `${event.execution.runtime_ms}ms` 
-            : 'N/A'} 
-        />
-        <MetricCard 
-          label="Cost" 
-          value={metrics['qc.cost.estimated_usd'] 
-            ? `$${metrics['qc.cost.estimated_usd'].toFixed(4)}` 
-            : 'N/A'} 
-        />
+        {event.execution.runtime_ms ? <MetricCard label="Runtime" value={formatDuration(event.execution.runtime_ms)} /> : null}
+        {circuitMetrics?.num_qubits !== undefined && <MetricCard label="Qubits" value={String(circuitMetrics.num_qubits)} />}
+        {depth !== undefined && <MetricCard label="Circuit depth" value={String(depth)} />}
+        {metrics['qc.cost.estimated_usd'] ? <MetricCard label="Cost" value={`$${metrics['qc.cost.estimated_usd'].toFixed(4)}`} /> : null}
       </div>
-      
+
+      <RunTabs tabs={tabs} selected={tab} onSelect={(key) => setSearchParams({ tab: key }, { replace: true })} />
+
+      {tab === 'results' && (<>
+      {/* Insights */}
+      {analysis.insights && analysis.insights.length > 0 && (
+        <div className="card">
+          <h3 className="font-semibold mb-4 text-heading">Insights</h3>
+          <div className="space-y-2">
+            {analysis.insights.map((insight, idx) => (
+              <div
+                key={idx}
+                className={`p-3 rounded-lg ${
+                  insight.severity === 'critical'
+                    ? 'bg-error/20 border border-error/30 text-error'
+                    : insight.severity === 'warn'
+                    ? 'bg-warning/20 border border-warning/30 text-warning'
+                    : 'bg-primary/20 border border-primary/30 text-primary'
+                }`}
+              >
+                {insight.summary}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Energy Metrics (for D-Wave/optimization problems) */}
       {metrics['qc.optimization.energy'] !== undefined && (
         <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">Optimization Results</h3>
+          <h3 className="font-semibold mb-4 text-heading">Optimization Results</h3>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
             <div className="flex flex-col">
               <span className="text-dark-text-muted mb-1">Energy</span>
@@ -348,39 +305,28 @@ export default function RunDetails() {
         <ExpectationValues expectations={event.artifacts.expectations} />
       )}
 
-      {/* Charts */}
-      <div className="grid grid-cols-2 gap-6">
         {showProbabilities ? (
           <div className="card">
-            <h3 className="text-lg font-semibold mb-2 text-white">Measurement Probabilities</h3>
+            <h3 className="font-semibold mb-2 text-heading">Measurement Probabilities</h3>
             <p className="text-sm text-dark-text-muted mb-4">
               Probability of each basis state as returned by the run (no sampled shots). Shows the top 20 most likely outcomes.
             </p>
             <CountsChart
               counts={probabilities!}
               valueName="Probability"
-              yAxisLabel="Probability"
+              table
               formatValue={(v) => v.toFixed(4)}
             />
           </div>
         ) : (
           <div className="card">
-            <h3 className="text-lg font-semibold mb-2 text-white">Measurement Results</h3>
+            <h3 className="font-semibold mb-2 text-heading">Measurement Results</h3>
             <p className="text-sm text-dark-text-muted mb-4">
               Distribution of measurement outcomes (bitstrings) and how many times each was observed. Shows the top 20 most frequent outcomes.
             </p>
-            <CountsChart counts={event.artifacts?.counts?.histogram || {}} />
+            <CountsChart counts={event.artifacts?.counts?.histogram || {}} table />
           </div>
         )}
-        
-        <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">Execution Timeline</h3>
-          <TimelineChart 
-            queueTime={event.execution.queue_ms}
-            runtime={event.execution.runtime_ms}
-          />
-        </div>
-      </div>
 
       {/* Per-execution results (sweeps, shot vectors, multiple PUBs) */}
       {event.artifacts?.batches && event.artifacts.batches.length > 0 && (
@@ -390,30 +336,9 @@ export default function RunDetails() {
       {/* D-Wave embedding quality */}
       {event.artifacts?.annealing && <AnnealingDetails annealing={event.artifacts.annealing} />}
 
-      {/* Provider's job (IBM job id, program, mode, usage) to correlate with the provider's console */}
-      {event.execution.provider_job && (
-        <ProviderJob job={event.execution.provider_job} execution={event.execution} />
-      )}
+      </>)}
 
-      {/* Circuit metrics, diagram and source (from circuit=, a Runtime job's circuits, or a PennyLane QNode) */}
-      {((event.program?.circuit_metrics && Object.keys(event.program.circuit_metrics).length > 0) ||
-        event.program?.circuit) && (
-        <CircuitDetails metrics={event.program?.circuit_metrics} text={event.program?.circuit} />
-      )}
-
-      {/* Provider-reported job timeline (IBM Runtime job metrics, Braket task metadata) */}
-      {event.execution.timeline && (event.execution.timeline.created || event.execution.timeline.finished) && (
-        <JobTimeline execution={event.execution} />
-      )}
-
-      {/* Error suppression / mitigation options (Qiskit Runtime) */}
-      {event.execution.options && <ExecutionOptions options={event.execution.options} />}
-
-      {/* Full submitted options (IBM's "Input options") */}
-      {event.execution.input_options && <InputOptions options={event.execution.input_options} />}
-
-      {/* New Metrics Sections */}
-      
+      {tab === 'statistics' && (<>
       {/* Top-K Dominance */}
       {runMetrics.top1Probability !== undefined && (
         <TopKDominance 
@@ -450,6 +375,42 @@ export default function RunDetails() {
         />
       )}
       
+      </>)}
+
+      {tab === 'circuit' && (<>
+      {/* Circuit metrics, diagram and source (from circuit=, a Runtime job's circuits, or a PennyLane QNode) */}
+      {((event.program?.circuit_metrics && Object.keys(event.program.circuit_metrics).length > 0) ||
+        event.program?.circuit) && (
+        <CircuitDetails metrics={event.program?.circuit_metrics} text={event.program?.circuit} />
+      )}
+
+      </>)}
+
+      {tab === 'execution' && (<>
+        <div className="card">
+          <h3 className="font-semibold mb-4 text-heading">Execution Timeline</h3>
+          <TimelineChart 
+            queueTime={event.execution.queue_ms}
+            runtime={event.execution.runtime_ms}
+          />
+        </div>
+
+      {/* Provider's job (IBM job id, program, mode, usage) to correlate with the provider's console */}
+      {event.execution.provider_job && (
+        <ProviderJob job={event.execution.provider_job} execution={event.execution} />
+      )}
+
+      {/* Provider-reported job timeline (IBM Runtime job metrics, Braket task metadata) */}
+      {event.execution.timeline && (event.execution.timeline.created || event.execution.timeline.finished) && (
+        <JobTimeline execution={event.execution} />
+      )}
+
+      {/* Error suppression / mitigation options (Qiskit Runtime) */}
+      {event.execution.options && <ExecutionOptions options={event.execution.options} />}
+
+      {/* Full submitted options (IBM's "Input options") */}
+      {event.execution.input_options && <InputOptions options={event.execution.input_options} />}
+
       {/* Runtime Metrics */}
       {runMetrics.runtimePerShot !== undefined && event.execution?.runtime_ms !== undefined && (
         <RuntimeMetrics 
@@ -472,13 +433,110 @@ export default function RunDetails() {
         />
       )}
 
+      </>)}
+
+      {tab === 'details' && (<>
+      {/* Metadata - Moved to top for quick reference */}
+      <div className="card">
+        <h3 className="font-semibold mb-4 text-heading">Run Information</h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+          <div className="flex flex-col">
+            <span className="text-dark-text-muted mb-1">Project</span>
+            <span className="text-dark-text font-medium">{event.project}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-dark-text-muted mb-1">Provider</span>
+            <span className="text-dark-text font-medium">{event.backend.provider}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-dark-text-muted mb-1">Backend</span>
+            <span className="text-dark-text font-medium">{event.backend.name}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-dark-text-muted mb-1">Status</span>
+            <span className={`font-medium ${
+              event.execution.status === 'success'
+                ? 'text-success'
+                : event.execution.status === 'failed'
+                ? 'text-error'
+                : 'text-dark-text-muted'
+            }`}>
+              {event.execution.status}
+            </span>
+          </div>
+        </div>
+
+        {/* QObserva versions for this run (event payload; not the live Settings install) */}
+        <div className="mt-4 pt-4 border-t border-dark-border">
+          <h4 className="text-sm font-semibold text-heading mb-1">QObserva components (this run)</h4>
+          <p className="text-xs text-dark-text-muted mb-3">
+            Versions stored with this run&apos;s telemetry. Missing values show as — (e.g. runs recorded before this field existed, or not present in the payload).
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+            <div className="flex flex-col">
+              <span className="text-dark-text-muted mb-1">QObserva (meta)</span>
+              <span className="text-dark-text font-medium">
+                {formatStoredVersion(event.software?.qobserva_version)}
+              </span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-dark-text-muted mb-1">QObserva Agent</span>
+              <span className="text-dark-text font-medium">
+                {formatStoredVersion(event.software?.agent_version)}
+              </span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-dark-text-muted mb-1">QObserva Collector</span>
+              <span className="text-dark-text font-medium">
+                {formatStoredVersion(event.software?.collector_version)}
+              </span>
+            </div>
+          </div>
+        </div>
+        
+        {/* SDK / Python (quantum stack) */}
+        {(event.software?.sdk || event.software?.python_version) && (
+          <div className="mt-4 pt-4 border-t border-dark-border">
+            <h4 className="text-sm font-semibold text-heading mb-3">Software environment</h4>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+              {event.software.sdk?.name && (
+                <div className="flex flex-col">
+                  <span className="text-dark-text-muted mb-1">SDK</span>
+                  <span className="text-dark-text font-medium">
+                    {event.software.sdk.name}
+                    {event.software.sdk.version && (
+                      <span className="text-dark-text-muted ml-1">v{event.software.sdk.version}</span>
+                    )}
+                  </span>
+                </div>
+              )}
+              {event.software.python_version && (
+                <div className="flex flex-col">
+                  <span className="text-dark-text-muted mb-1">Python</span>
+                  <span className="text-dark-text font-medium">{event.software.python_version}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        
+        {event.event_id && (
+          <div className="mt-4 pt-4 border-t border-dark-border">
+            <div className="flex flex-col">
+              <span className="text-dark-text-muted text-sm mb-1">Event ID</span>
+              <span className="text-dark-text font-mono text-xs">{event.event_id}</span>
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Detailed Metadata (Expandable) */}
       <div className="card">
         <button
           onClick={() => toggleSection('rawMetadata')}
           className="w-full flex items-center justify-between text-left"
         >
-          <h3 className="text-lg font-semibold text-white">Detailed Metadata</h3>
+          <h3 className="font-semibold text-heading">Detailed Metadata</h3>
           {expandedSections.rawMetadata ? (
             <ChevronUp className="text-dark-text-muted" />
           ) : (
@@ -530,36 +588,13 @@ export default function RunDetails() {
         )}
       </div>
 
-      {/* Insights */}
-      {analysis.insights && analysis.insights.length > 0 && (
-        <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">Insights</h3>
-          <div className="space-y-2">
-            {analysis.insights.map((insight, idx) => (
-              <div
-                key={idx}
-                className={`p-3 rounded-lg ${
-                  insight.severity === 'critical'
-                    ? 'bg-error/20 border border-error/30 text-error'
-                    : insight.severity === 'warn'
-                    ? 'bg-warning/20 border border-warning/30 text-warning'
-                    : 'bg-primary/20 border border-primary/30 text-primary'
-                }`}
-              >
-                {insight.summary}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Raw Event Data */}
       <div className="card">
         <button
           onClick={() => toggleSection('rawEvent')}
           className="w-full flex items-center justify-between text-left"
         >
-          <h3 className="text-lg font-semibold text-white">Raw Event Data</h3>
+          <h3 className="font-semibold text-heading">Raw Event Data</h3>
           {expandedSections.rawEvent ? (
             <ChevronUp className="text-dark-text-muted" />
           ) : (
@@ -581,7 +616,7 @@ export default function RunDetails() {
           onClick={() => toggleSection('rawAnalysis')}
           className="w-full flex items-center justify-between text-left"
         >
-          <h3 className="text-lg font-semibold text-white">Raw Analytics Data</h3>
+          <h3 className="font-semibold text-heading">Raw Analytics Data</h3>
           {expandedSections.rawAnalysis ? (
             <ChevronUp className="text-dark-text-muted" />
           ) : (
@@ -607,6 +642,7 @@ export default function RunDetails() {
           </div>
         )}
       </div>
+      </>)}
     </div>
   );
 }

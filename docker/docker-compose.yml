@@ -4,7 +4,7 @@ services:
       context: ..
       dockerfile: docker/collector.Dockerfile
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       - QOBSERVA_DATA_DIR=/data
     volumes:
@@ -21,7 +21,7 @@ services:
       context: ..
       dockerfile: docker/ui.Dockerfile
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       - VITE_API_URL=http://collector:8080
     depends_on:

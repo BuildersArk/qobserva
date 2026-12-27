@@ -172,3 +172,52 @@ def test_dashboard_serves_files_requested_with_a_query_string(tmp_path, data_dir
     # SPA routes with a query string still get index.html
     route = httpx.get(base + "/compare?runA=a&runB=b", timeout=5)
     assert route.status_code == 200 and route.text == "<html>app</html>"
+
+@pytest.fixture
+def dashboard(tmp_path, data_dir, monkeypatch):
+    """Starts the dashboard server on a loopback port; ui_host is what the user configured."""
+    from types import SimpleNamespace
+
+    from conftest import free_port
+
+    ui = tmp_path / "ui_dist"
+    ui.mkdir()
+    (ui / "index.html").write_text("<html>app</html>")
+    (tmp_path / "secret.txt").write_text("secret")
+    monkeypatch.setattr(process, "write_pid", lambda *a: None)
+    monkeypatch.delenv("QOBSERVA_LOCAL_TOKEN", raising=False)
+    monkeypatch.delenv("QOBSERVA_ALLOWED_HOSTS", raising=False)
+
+    def start():
+        cfg = SimpleNamespace(ui_host="127.0.0.1", ui_port=free_port(), collector_host="127.0.0.1", collector_port=free_port())
+        process._start_static_server(ui, cfg)
+        return cfg, f"http://127.0.0.1:{cfg.ui_port}"
+    return start
+
+def test_dashboard_refuses_other_sites_and_stays_in_its_folder(dashboard):
+    import httpx
+
+    _, base = dashboard()
+    page = httpx.get(base + "/", timeout=5)
+    assert page.status_code == 200
+    assert "frame-ancestors 'none'" in page.headers["content-security-policy"]
+    assert page.headers["x-content-type-options"] == "nosniff"
+    for path in ("/", "/api/runs"):
+        assert httpx.get(base + path, headers={"Host": "evil.example"}, timeout=5).status_code == 403
+    assert httpx.post(base + "/api/runs/algorithm", headers={"Host": "evil.example"}, json={}, timeout=5).status_code == 403
+    assert httpx.post(base + "/index.html", timeout=5).status_code == 404
+    for path in ("/..%2fsecret.txt", "/%2e%2e/secret.txt", "/..%5csecret.txt"):
+        assert "secret" not in httpx.get(base + path, timeout=5).text
+    assert httpx.get(base + "/api/runs", timeout=5).status_code == 502  # no collector is running here
+
+def test_dashboard_open_to_other_machines_asks_for_the_token(dashboard, monkeypatch):
+    import httpx
+
+    cfg, base = dashboard()
+    monkeypatch.setenv("QOBSERVA_LOCAL_TOKEN", "test-token")
+    assert httpx.get(base + "/", timeout=5).status_code == 200  # only this machine can reach it
+    cfg.ui_host = "0.0.0.0"
+    assert httpx.get(base + "/", timeout=5).status_code == 401
+    assert httpx.get(base + "/", auth=("me", "wrong"), timeout=5).status_code == 401
+    assert httpx.get(base + "/", headers={"Authorization": "Basic !!"}, timeout=5).status_code == 401
+    assert httpx.get(base + "/", auth=("me", "test-token"), timeout=5).status_code == 200
