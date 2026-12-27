@@ -451,25 +451,23 @@ Navigate to http://localhost:3000 in your browser.
 
 ### 3. View Run Details
 
-- Click on any run in the **Home** dashboard
-- See detailed metrics:
-  - Success rate
-  - Circuit depth
-  - Number of qubits
-  - Execution time
-  - Measurement counts
-  - Provider and backend information
+- Click any run on **Home** or in **Search Runs**
+- The run opens in tabs:
+  - **Results**: measurement counts, probabilities, expectation values or energies
+  - **Statistics**: metrics calculated from the results
+  - **Circuit**: qubits, depth, gates and the circuit diagram
+  - **Execution**: provider, backend, shots, times and job details
+  - **Details**: run information, QObserva and package versions, and the raw data
 
 ### 4. Compare Runs
 
-- Use the **Compare** dashboard to compare multiple runs side-by-side
-- Filter by algorithm tag to compare same algorithms across SDKs
+- Use **Compare** to put two runs side by side
+- Use **Algorithm Analytics** to compare the same algorithm across SDKs
 
-### 5. Analytics
+### 5. Analytics and Reports
 
-- View trends in the **Analytics** dashboard
-- See performance comparisons
-- Analyze success rates over time
+- **Run Analytics** compares backends by results and median runtime
+- **Reports** makes a summary, benchmark or reliability report, or a report of one run, as PDF or CSV
 
 ## Troubleshooting
 

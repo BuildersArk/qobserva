@@ -41,3 +41,8 @@ def test_meta_package_pins_matching_component_versions():
     for pkg in ("qobserva_agent", "qobserva_collector", "qobserva_local"):
         project = _pyproject(pkg)["project"]
         assert f"{project['name']}>={project['version']}" in deps
+
+def test_record_conversion_is_identical_in_agent_and_collector():
+    agent = (PACKAGES / "qobserva_agent" / "qobserva" / "convert.py").read_bytes().replace(b"\r\n", b"\n")
+    collector = (PACKAGES / "qobserva_collector" / "qobserva_collector" / "convert.py").read_bytes().replace(b"\r\n", b"\n")
+    assert agent == collector

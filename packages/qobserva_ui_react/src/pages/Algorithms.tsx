@@ -1,10 +1,16 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import { apiService } from '../services/api';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Cell } from 'recharts';
+import { useRuns } from '../utils/useRuns';
 import RunsTable from '../components/RunsTable';
-import logoImage from '../assets/images/qoblogo.png';
+import MetricCard from '../components/MetricCard';
+import BackendComparison from '../components/BackendComparison';
+import { useRemembered } from '../utils/pageMemory';
+import { qubitsOf } from '../utils/circuitSize';
+import UnnamedRuns from '../components/algorithms/UnnamedRuns';
+import SdkComparison from '../components/algorithms/SdkComparison';
+import { median } from '../utils/median';
+import { sdkLabel } from '../utils/sdk';
 
 interface Props {
   filters?: {
@@ -17,8 +23,8 @@ interface Props {
 }
 
 export default function Algorithms({ filters }: Props) {
-  const navigate = useNavigate();
-  const [selectedAlgorithm, setSelectedAlgorithm] = useState<string>('');
+  const [selectedAlgorithm, setSelectedAlgorithm] = useRemembered('algorithm', '');
+  const [size, setSize] = useRemembered<number | null>('qubits', null);
 
   // Fetch algorithms list
   const { data: algorithms = [], isLoading: algorithmsLoading } = useQuery({
@@ -28,136 +34,52 @@ export default function Algorithms({ filters }: Props) {
 
   // Auto-select first algorithm if available
   useEffect(() => {
-    if (algorithms.length > 0 && !selectedAlgorithm) {
+    // Also when the last run of the selected algorithm was renamed
+    if (algorithms.length > 0 && !algorithms.some((a) => a.name === selectedAlgorithm)) {
       setSelectedAlgorithm(algorithms[0].name);
     }
-  }, [algorithms, selectedAlgorithm]);
+  }, [algorithms, selectedAlgorithm, setSelectedAlgorithm]);
 
   // Fetch runs for selected algorithm
-  const { data: allRuns = [], isLoading: runsLoading } = useQuery({
-    queryKey: ['runs', filters, 'algorithm', selectedAlgorithm],
-    queryFn: () => apiService.getRuns({ 
-      limit: 1000, 
-      ...(filters || {}),
-      algorithm: selectedAlgorithm || undefined,
-      includeSummary: true,
-    }),
-    enabled: !!selectedAlgorithm,
-  });
+  const { data: allRuns = [], isLoading: runsLoading } = useRuns({ ...filters, algorithm: selectedAlgorithm }, !!selectedAlgorithm);
 
   // Fetch all runs to calculate overall metrics for comparison
-  const { data: overallRuns = [] } = useQuery({
-    queryKey: ['runs', filters],
-    queryFn: () => apiService.getRuns({ limit: 1000, ...(filters || {}) }),
-  });
+  const { data: overallRuns = [] } = useRuns(filters);
 
   // Calculate derived values BEFORE conditional returns
-  const algorithmRuns = allRuns;
+  const sizes = [...new Set(allRuns.flatMap((r) => qubitsOf(r) ?? []))].sort((a, b) => a - b);
+  const chosenSize = size !== null && sizes.includes(size) ? size : null;
+  const algorithmRuns = chosenSize === null ? allRuns : allRuns.filter((r) => qubitsOf(r) === chosenSize);
   // SDK, runtime and benchmark params come with the run list (include_summary),
   // so no per-run requests are needed.
 
-  // --- All useMemo hooks MUST run before any conditional return ---
-  const sdkComparison = useMemo(() => {
-    const sdkMap = new Map<string, { success: number; total: number; totalRuntime: number; totalShots: number }>();
-    algorithmRuns.forEach(run => {
-      const sdk = run.summary?.sdk || run.provider;
-      if (!sdkMap.has(sdk)) sdkMap.set(sdk, { success: 0, total: 0, totalRuntime: 0, totalShots: 0 });
-      const stats = sdkMap.get(sdk)!;
-      stats.total++;
-      if (run.status === 'success') stats.success++;
-      stats.totalShots += run.shots;
-      if (run.summary?.runtime_ms) stats.totalRuntime += run.summary.runtime_ms;
-    });
-    return Array.from(sdkMap.entries()).map(([sdk, stats]) => ({
-      sdk,
-      successRate: stats.total > 0 ? (stats.success / stats.total * 100) : 0,
-      avgShots: stats.total > 0 ? (stats.totalShots / stats.total) : 0,
-      avgRuntime: stats.total > 0 && stats.totalRuntime > 0 ? (stats.totalRuntime / stats.total) : 0,
-      totalRuns: stats.total,
-    })).sort((a, b) => b.totalRuns - a.totalRuns);
-  }, [algorithmRuns]);
-
-  const performanceOverTime = useMemo(() => {
-    const timeMap = new Map<string, { success: number; total: number }>();
-    algorithmRuns.forEach(run => {
-      const date = new Date(run.created_at).toISOString().split('T')[0];
-      if (!timeMap.has(date)) timeMap.set(date, { success: 0, total: 0 });
-      const stats = timeMap.get(date)!;
-      stats.total++;
-      if (run.status === 'success') stats.success++;
-    });
-    return Array.from(timeMap.entries())
-      .map(([date, stats]) => ({ date, successRate: stats.total > 0 ? (stats.success / stats.total * 100) : 0, totalRuns: stats.total }))
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(-30);
-  }, [algorithmRuns]);
-
-  const backendComparison = useMemo(() => {
-    const backendMap = new Map<string, { success: number; total: number }>();
-    algorithmRuns.forEach(run => {
-      const key = `${run.provider}/${run.backend_name}`;
-      if (!backendMap.has(key)) backendMap.set(key, { success: 0, total: 0 });
-      const stats = backendMap.get(key)!;
-      stats.total++;
-      if (run.status === 'success') stats.success++;
-    });
-    return Array.from(backendMap.entries())
-      .map(([backend, stats]) => ({ backend, successRate: stats.total > 0 ? (stats.success / stats.total * 100) : 0, totalRuns: stats.total }))
-      .sort((a, b) => b.totalRuns - a.totalRuns)
-      .slice(0, 10);
-  }, [algorithmRuns]);
-
-  // avgRuntime available for future use
-  // const avgRuntime = useMemo(() => 0, [algorithmRuns]);
-
-  const algorithmMetrics = useMemo(() => {
-    if (algorithmRuns.length === 0) return null;
-    const metrics: any = { vqe: { energies: [] as number[] }, grover: { targetSuccessRates: [] as number[] }, optimization: { approximationRatios: [] as number[] } };
-    algorithmRuns.slice(0, 50).forEach(run => {
-      const params = run.summary?.benchmark_params;
-      if (!params) return;
-      const algo = selectedAlgorithm.toLowerCase();
-      if (algo.includes('vqe') && params.energy !== undefined) metrics.vqe.energies.push(params.energy);
-      if (algo.includes('grover') && params.expected_success_rate !== undefined) metrics.grover.targetSuccessRates.push(params.expected_success_rate);
-      if (algo.includes('optimization') || algo.includes('qubo') || algo.includes('ising')) {
-        if (params.approximation_ratio !== undefined) metrics.optimization.approximationRatios.push(params.approximation_ratio);
-      }
-    });
-    const hasMetrics = metrics.vqe.energies.length > 0 || metrics.grover.targetSuccessRates.length > 0 || metrics.optimization.approximationRatios.length > 0;
-    return hasMetrics ? metrics : null;
-  }, [algorithmRuns, selectedAlgorithm]);
-
-  const overallSuccessRate = overallRuns.length > 0
-    ? (overallRuns.filter(r => r.status === 'success').length / overallRuns.length * 100)
-    : 0;
-  const algorithmSuccessRate = algorithmRuns.length > 0
-    ? (algorithmRuns.filter(r => r.status === 'success').length / algorithmRuns.length * 100)
-    : 0;
-
-  const COLORS = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4'];
+  // Values the owner of the run recorded in benchmark_params, such as a VQE energy.
+  const recorded = Object.entries({ energy: 'Energy', expected_success_rate: 'Expected success rate', approximation_ratio: 'Approximation ratio' })
+    .map(([key, label]) => ({ label, values: algorithmRuns.flatMap((r) => r.summary?.benchmark_params?.[key] ?? []) }))
+    .filter((r) => r.values.length > 0);
+  const completed = (runs: typeof allRuns) => (runs.length > 0 ? (runs.filter((r) => r.status === 'success').length / runs.length) * 100 : 0);
+  const sdks = new Set(algorithmRuns.map(sdkLabel));
+  const shots = median(algorithmRuns.flatMap((r) => r.shots || []));
 
   // Early returns ONLY after all hooks
   if (algorithmsLoading) {
     return <div className="text-center py-12 text-dark-text-muted">Loading algorithms...</div>;
   }
 
+  const unnamed = <UnnamedRuns runs={overallRuns} onNamed={setSelectedAlgorithm} />;
+
   if (algorithms.length === 0) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-6">
         <div>
           <div className="flex items-center justify-between mb-2">
-            <h1 className="text-3xl font-bold text-white">Algorithm Analytics</h1>
-            <img 
-              src={logoImage} 
-              alt="QObserva Logo" 
-              className="h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 lg:h-32 lg:w-32 xl:h-36 xl:h-36 object-contain flex-shrink-0"
-            />
+            <h1 className="text-2xl font-semibold text-heading">Algorithm Analytics</h1>
           </div>
           <p className="text-dark-text-muted">Algorithm-specific performance analysis and benchmarking</p>
         </div>
         
         <div className="card text-center py-12">
-          <h2 className="text-xl font-semibold text-white mb-4">No Algorithm-Tagged Runs Found</h2>
+          <h2 className="text-xl font-semibold text-heading mb-4">No Algorithm-Tagged Runs Found</h2>
           <p className="text-dark-text-muted mb-4">
             Tag your runs with an <code className="bg-dark-bg px-2 py-1 rounded text-primary">algorithm</code> tag to see algorithm-specific metrics.
           </p>
@@ -174,40 +96,37 @@ export default function Algorithms({ filters }: Props) {
 )`}
           </pre>
         </div>
+        {unnamed}
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <div className="flex items-center justify-between mb-2">
-          <h1 className="text-3xl font-bold text-white">Algorithm Analytics</h1>
-          <img 
-            src={logoImage} 
-            alt="QObserva Logo" 
-            className="h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 lg:h-32 lg:w-32 xl:h-36 xl:h-36 object-contain flex-shrink-0"
-          />
+          <h1 className="text-2xl font-semibold text-heading">Algorithm Analytics</h1>
         </div>
-        <p className="text-dark-text-muted">Algorithm-specific performance analysis and cross-SDK comparison</p>
+        <p className="text-dark-text-muted">The same algorithm on every SDK and backend you ran it on</p>
       </div>
 
-      {/* Algorithm Selector */}
-      <div className="card">
-        <label className="block text-sm font-medium text-white mb-2">
-          Select Algorithm
-        </label>
-        <select
-          value={selectedAlgorithm}
-          onChange={(e) => setSelectedAlgorithm(e.target.value)}
-          className="bg-dark-bg border border-dark-border rounded-lg px-4 py-2 text-dark-text w-full max-w-md"
-        >
-          {algorithms.map((algo) => (
-            <option key={algo.name} value={algo.name}>
-              {algo.name} ({algo.count} runs)
-            </option>
-          ))}
-        </select>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Algorithm">
+        {algorithms.map((algo) => (
+          <button
+            key={algo.name} type="button" aria-pressed={selectedAlgorithm === algo.name} onClick={() => setSelectedAlgorithm(algo.name)}
+            className={`px-3.5 py-2 rounded-lg border text-sm font-medium transition-colors ${
+              selectedAlgorithm === algo.name ? 'bg-primary border-primary text-white' : 'bg-dark-surface border-dark-border text-dark-text hover:border-primary/60'
+            }`}
+          >
+            {algo.name}<span className={`ml-2 text-xs tabular-nums ${selectedAlgorithm === algo.name ? 'text-white/80' : 'text-dark-text-muted'}`}>{algo.count.toLocaleString()}</span>
+          </button>
+        ))}
+        {sizes.length > 1 && (
+          <select className="field ml-auto" aria-label="Circuit size" value={chosenSize ?? ''} onChange={(e) => setSize(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">All circuit sizes</option>
+            {sizes.map((n) => <option key={n} value={n}>{n} qubit{n === 1 ? '' : 's'}</option>)}
+          </select>
+        )}
       </div>
 
       {!selectedAlgorithm ? (
@@ -222,289 +141,44 @@ export default function Algorithms({ filters }: Props) {
         </div>
       ) : (
         <>
-          {/* Algorithm Overview Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="card">
-              <h3 className="text-sm font-medium text-dark-text-muted mb-2">Total Runs</h3>
-              <p className="text-3xl font-bold text-white">{algorithmRuns.length}</p>
-            </div>
-            <div className="card">
-              <h3 className="text-sm font-medium text-dark-text-muted mb-2">Success Rate</h3>
-              <p className="text-3xl font-bold text-white">{algorithmSuccessRate.toFixed(1)}%</p>
-              <p className="text-xs text-dark-text-muted mt-1">
-                Overall: {overallSuccessRate.toFixed(1)}%
-              </p>
-            </div>
-            <div className="card">
-              <h3 className="text-sm font-medium text-dark-text-muted mb-2">Avg Shots</h3>
-              <p className="text-3xl font-bold text-white">
-                {algorithmRuns.length > 0
-                  ? Math.round(algorithmRuns.reduce((sum, r) => sum + r.shots, 0) / algorithmRuns.length)
-                  : 0}
-              </p>
-            </div>
-            <div className="card">
-              <h3 className="text-sm font-medium text-dark-text-muted mb-2">SDKs Used</h3>
-              <p className="text-3xl font-bold text-white">{sdkComparison.length}</p>
-            </div>
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+            <MetricCard label="Total runs" value={algorithmRuns.length.toLocaleString()} />
+            <MetricCard label="Completed" value={`${completed(algorithmRuns).toFixed(1)}%`} change={`All algorithms: ${completed(overallRuns).toFixed(1)}%`} />
+            <MetricCard label="SDKs" value={sdks.size.toLocaleString()} change={[...sdks].join(', ')} />
+            <MetricCard label="Median shots" value={shots === null ? 'Exact' : Math.round(shots).toLocaleString()} />
           </div>
 
-          {/* SDK Comparison Charts */}
-          {sdkComparison.length > 0 && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="card">
-                <h3 className="text-lg font-semibold mb-4 text-white">
-                  Success Rate by SDK/Provider
-                </h3>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={sdkComparison}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                    <XAxis 
-                      dataKey="sdk" 
-                      stroke="#9ca3af"
-                      angle={-45}
-                      textAnchor="end"
-                      height={80}
-                    />
-                    <YAxis stroke="#9ca3af" />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: '#1f2937', 
-                        border: '1px solid #374151',
-                        color: '#f3f4f6'
-                      }}
-                    />
-                    <Bar dataKey="successRate" fill="#3b82f6" radius={[4, 4, 0, 0]}>
-                      {sdkComparison.map((_entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+          {unnamed}
+          <SdkComparison key={`${selectedAlgorithm} ${chosenSize}`} runs={algorithmRuns} />
+          <BackendComparison runs={algorithmRuns} />
 
-              <div className="card">
-                <h3 className="text-lg font-semibold mb-4 text-white">
-                  Average Shots by SDK/Provider
-                </h3>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={sdkComparison}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                    <XAxis 
-                      dataKey="sdk" 
-                      stroke="#9ca3af"
-                      angle={-45}
-                      textAnchor="end"
-                      height={80}
-                    />
-                    <YAxis stroke="#9ca3af" />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: '#1f2937', 
-                        border: '1px solid #374151',
-                        color: '#f3f4f6'
-                      }}
-                    />
-                    <Bar dataKey="avgShots" fill="#8b5cf6" radius={[4, 4, 0, 0]}>
-                      {sdkComparison.map((_entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          )}
-
-          {/* Best SDK for Algorithm */}
-          {sdkComparison.length > 0 && (
+          {recorded.length > 0 && (
             <div className="card">
-              <h3 className="text-lg font-semibold mb-4 text-white">
-                Best Performing SDK for {selectedAlgorithm}
-              </h3>
-              <div className="flex items-center gap-6">
-                {sdkComparison
-                  .sort((a, b) => b.successRate - a.successRate)
-                  .slice(0, 3)
-                  .map((sdk, index) => (
-                    <div key={sdk.sdk} className="flex-1">
-                      <div className={`p-4 rounded-lg border-2 ${
-                        index === 0 
-                          ? 'border-primary bg-primary/10' 
-                          : 'border-dark-border bg-dark-bg'
-                      }`}>
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-sm font-medium text-dark-text-muted">
-                            {index === 0 ? '🥇 Best' : index === 1 ? '🥈 2nd' : '🥉 3rd'}
-                          </span>
-                          <span className="text-xs text-dark-text-muted">{sdk.totalRuns} runs</span>
-                        </div>
-                        <div className="text-2xl font-bold text-white mb-1">{sdk.sdk}</div>
-                        <div className="text-sm text-dark-text-muted">
-                          {sdk.successRate.toFixed(1)}% success rate
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          )}
-
-          {/* Performance Over Time */}
-          {performanceOverTime.length > 0 && (
-            <div className="card">
-              <h3 className="text-lg font-semibold mb-4 text-white">
-                {selectedAlgorithm} Performance Over Time
-              </h3>
-              <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={performanceOverTime}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                  <XAxis 
-                    dataKey="date" 
-                    stroke="#9ca3af"
-                    angle={-45}
-                    textAnchor="end"
-                    height={80}
-                  />
-                  <YAxis stroke="#9ca3af" />
-                  <Tooltip 
-                    contentStyle={{ 
-                      backgroundColor: '#1f2937', 
-                      border: '1px solid #374151',
-                      color: '#f3f4f6'
-                    }}
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="successRate" 
-                    stroke="#3b82f6" 
-                    strokeWidth={2}
-                    dot={{ fill: '#3b82f6', r: 4 }}
-                    activeDot={{ r: 6 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-
-          {/* Backend Analysis */}
-          {backendComparison.length > 0 && (
-            <div className="card">
-              <h3 className="text-lg font-semibold mb-4 text-white">
-                Backend Performance for {selectedAlgorithm}
-              </h3>
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-dark-border">
-                      <th className="text-left py-3 px-4 text-sm font-medium text-dark-text-muted">Backend</th>
-                      <th className="text-right py-3 px-4 text-sm font-medium text-dark-text-muted">Runs</th>
-                      <th className="text-right py-3 px-4 text-sm font-medium text-dark-text-muted">Success Rate</th>
+              <h3 className="font-semibold text-heading">Recorded values</h3>
+              <p className="text-xs text-dark-text-muted mt-0.5 mb-3">From the benchmark_params of these runs.</p>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-dark-border text-xs text-dark-text-muted text-right">
+                    <th className="font-medium py-2 px-3 text-left">Value</th>
+                    {['Runs', 'Lowest', 'Median', 'Highest'].map((h) => <th key={h} className="font-medium py-2 px-3">{h}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {recorded.map(({ label, values }) => (
+                    <tr key={label} className="border-b border-dark-border/60 last:border-0 text-right tabular-nums">
+                      <td className="py-2.5 px-3 text-left font-medium text-heading">{label}</td>
+                      <td className="py-2.5 px-3">{values.length}</td>
+                      {[Math.min(...values), median(values)!, Math.max(...values)].map((v, i) => <td key={i} className="py-2.5 px-3">{v.toFixed(4)}</td>)}
                     </tr>
-                  </thead>
-                  <tbody>
-                    {backendComparison.map((backend) => (
-                      <tr 
-                        key={backend.backend}
-                        className="border-b border-dark-border hover:bg-dark-bg/50 cursor-pointer"
-                        onClick={() => navigate(`/runs-filtered?algorithm=${selectedAlgorithm}&provider=${backend.backend.split('/')[0]}`)}
-                      >
-                        <td className="py-3 px-4 text-dark-text">{backend.backend}</td>
-                        <td className="py-3 px-4 text-right text-dark-text">{backend.totalRuns}</td>
-                        <td className="py-3 px-4 text-right text-dark-text">
-                          {backend.successRate.toFixed(1)}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
-
-          {/* Algorithm-Specific Metrics Section */}
-          <div className="card">
-            <h3 className="text-lg font-semibold mb-4 text-white">
-              Algorithm-Specific Metrics
-            </h3>
-            {algorithmMetrics ? (
-              <div className="space-y-4">
-                {selectedAlgorithm.toLowerCase().includes('vqe') && algorithmMetrics.vqe.energies.length > 0 && (
-                  <div>
-                    <h4 className="text-sm font-medium text-dark-text-muted mb-2">VQE Energy Values</h4>
-                    <div className="flex items-center gap-4">
-                      <div>
-                        <span className="text-xs text-dark-text-muted">Min:</span>
-                        <span className="ml-2 text-white font-semibold">
-                          {Math.min(...algorithmMetrics.vqe.energies).toFixed(4)}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-xs text-dark-text-muted">Max:</span>
-                        <span className="ml-2 text-white font-semibold">
-                          {Math.max(...algorithmMetrics.vqe.energies).toFixed(4)}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-xs text-dark-text-muted">Avg:</span>
-                        <span className="ml-2 text-white font-semibold">
-                          {(algorithmMetrics.vqe.energies.reduce((a: number, b: number) => a + b, 0) / algorithmMetrics.vqe.energies.length).toFixed(4)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                {selectedAlgorithm.toLowerCase().includes('grover') && algorithmMetrics.grover.targetSuccessRates.length > 0 && (
-                  <div>
-                    <h4 className="text-sm font-medium text-dark-text-muted mb-2">Grover's Target Success Rates</h4>
-                    <div className="flex items-center gap-4">
-                      <div>
-                        <span className="text-xs text-dark-text-muted">Avg Expected:</span>
-                        <span className="ml-2 text-white font-semibold">
-                          {(algorithmMetrics.grover.targetSuccessRates.reduce((a: number, b: number) => a + b, 0) / algorithmMetrics.grover.targetSuccessRates.length * 100).toFixed(1)}%
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-xs text-dark-text-muted">Actual:</span>
-                        <span className="ml-2 text-white font-semibold">
-                          {algorithmSuccessRate.toFixed(1)}%
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                {(selectedAlgorithm.toLowerCase().includes('optimization') || 
-                  selectedAlgorithm.toLowerCase().includes('qubo') || 
-                  selectedAlgorithm.toLowerCase().includes('ising')) && 
-                  algorithmMetrics.optimization.approximationRatios.length > 0 && (
-                  <div>
-                    <h4 className="text-sm font-medium text-dark-text-muted mb-2">Approximation Ratios</h4>
-                    <div className="flex items-center gap-4">
-                      <div>
-                        <span className="text-xs text-dark-text-muted">Avg:</span>
-                        <span className="ml-2 text-white font-semibold">
-                          {(algorithmMetrics.optimization.approximationRatios.reduce((a: number, b: number) => a + b, 0) / algorithmMetrics.optimization.approximationRatios.length).toFixed(3)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="text-center py-8 text-dark-text-muted">
-                <p className="mb-2">
-                  Add <code className="bg-dark-bg px-2 py-1 rounded text-primary">benchmark_params</code> to your runs to see algorithm-specific metrics.
-                </p>
-                <p className="text-sm">
-                  Example: For VQE, include energy values; for Grover's, include target bitstrings.
-                </p>
-              </div>
-            )}
-          </div>
 
           {/* Algorithm Runs Table */}
           <div className="card">
-            <h3 className="text-lg font-semibold mb-4 text-white">
+            <h3 className="font-semibold mb-4 text-heading">
               {selectedAlgorithm} Runs
             </h3>
             <RunsTable 

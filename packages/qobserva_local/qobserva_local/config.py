@@ -4,6 +4,8 @@ import os
 from dataclasses import dataclass
 from platformdirs import user_data_dir
 
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+
 @dataclass(frozen=True)
 class LocalStackConfig:
     data_dir: str

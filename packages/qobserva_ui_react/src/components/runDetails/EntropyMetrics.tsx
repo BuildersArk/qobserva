@@ -9,7 +9,7 @@ interface Props {
 export default function EntropyMetrics({ entropy, idealEntropy, entropyRatio }: Props) {
   return (
     <div className="card">
-      <h3 className="text-lg font-semibold mb-4 text-white">Entropy Analysis</h3>
+      <h3 className="font-semibold mb-4 text-heading">Entropy Analysis</h3>
       <p className="text-sm text-dark-text-muted mb-4">
         Measured entropy vs ideal (max) entropy. Ratio shows "how random" relative to expectation.
       </p>

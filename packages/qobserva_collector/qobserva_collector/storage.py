@@ -47,6 +47,15 @@ def _base_dir(project: str, run_id: str) -> Path:
     base.mkdir(parents=True, exist_ok=True)
     return base
 
+def _located(path: str) -> Path:
+    """
+    Where a stored file is now. The database holds the full path from when the run was recorded; if the data
+    directory was copied or moved since, the file is under the current one with the same last three names.
+    """
+    recorded = Path(path)
+    here = _artifacts_root().joinpath(*recorded.parts[-3:])
+    return here if here.is_file() else recorded
+
 def store_event_bundle(project: str, run_id: str, event: Dict[str, Any]) -> str:
     p = _base_dir(project, run_id) / "bundle.json.gz"
     with gzip.open(p, "wt", encoding="utf-8") as f:
@@ -54,7 +63,7 @@ def store_event_bundle(project: str, run_id: str, event: Dict[str, Any]) -> str:
     return str(p)
 
 def load_event_bundle(path: str) -> Dict[str, Any]:
-    with gzip.open(path, "rt", encoding="utf-8") as f:
+    with gzip.open(_located(path), "rt", encoding="utf-8") as f:
         return json.load(f)
 
 def store_analysis_bundle(project: str, run_id: str, analysis: Dict[str, Any]) -> str:
@@ -64,5 +73,5 @@ def store_analysis_bundle(project: str, run_id: str, analysis: Dict[str, Any]) -
     return str(p)
 
 def load_analysis_bundle(path: str) -> Dict[str, Any]:
-    with open(path, "r", encoding="utf-8") as f:
+    with open(_located(path), "r", encoding="utf-8") as f:
         return json.load(f)

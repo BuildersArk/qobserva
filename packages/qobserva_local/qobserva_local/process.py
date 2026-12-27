@@ -1,18 +1,19 @@
 from __future__ import annotations
 
+import base64
+import hmac
 import os
 import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import List, Optional
-from urllib.parse import unquote, urlsplit
 
 import httpx
 import psutil
+from qobserva_collector.config import MAX_BODY_BYTES, is_trusted_host
 from rich.console import Console
 
-from .config import load_config
+from .config import LOOPBACK_HOSTS, load_config
 from .pids import write_pid, clear_pid, qobserva_process
 
 console = Console()
@@ -28,6 +29,23 @@ def _collector_auth_headers() -> dict:
     """The dashboard proxy authenticates to the collector when QOBSERVA_LOCAL_TOKEN is set."""
     token = os.getenv("QOBSERVA_LOCAL_TOKEN")
     return {"Authorization": f"Bearer {token}"} if token else {}
+
+def _basic_auth_matches(header: str | None, token: str) -> bool:
+    try:
+        scheme, _, value = (header or "").partition(" ")
+        password = base64.b64decode(value, validate=True).decode("utf-8").partition(":")[2]
+    except ValueError:
+        return False
+    return scheme.lower() == "basic" and hmac.compare_digest(password.encode(), token.encode())
+
+# The dashboard loads nothing from other sites and must not be shown inside another site's page.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+                               "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 
 def start_collector_native() -> subprocess.Popen:
     cfg = load_config()
@@ -123,6 +141,9 @@ def _start_static_server(ui_dist_path: Path, cfg) -> int:
     import http.server
     import threading
 
+    # One client for all requests: httpx.get() builds a new one each time, which costs up to a second.
+    collector = httpx.Client(timeout=5.0, trust_env=False)
+
     class DashboardServer(http.server.ThreadingHTTPServer):
         # One thread per connection: a single idle browser connection (e.g. a preconnect
         # that never sends a request) must not block every other request.
@@ -148,56 +169,68 @@ def _start_static_server(ui_dist_path: Path, cfg) -> int:
                     self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
                 else:
                     self.send_header('Cache-Control', 'no-cache')
+            for name, value in SECURITY_HEADERS.items():
+                self.send_header(name, value)
             super().end_headers()
 
+        def _refused(self) -> bool:
+            """Answers requests that must not reach the dashboard or the collector behind it."""
+            if not is_trusted_host(self.headers.get('Host')):
+                self.send_error(403, "Host not allowed. Add it to QOBSERVA_ALLOWED_HOSTS")
+                return True
+            token = os.getenv("QOBSERVA_LOCAL_TOKEN")
+            # Reachable from other machines: ask for the token, as this server adds it for whoever gets in.
+            if token and cfg.ui_host not in LOOPBACK_HOSTS and not _basic_auth_matches(self.headers.get('Authorization'), token):
+                self.send_response(401)
+                self.send_header('WWW-Authenticate', 'Basic realm="QObserva (password: your QOBSERVA_LOCAL_TOKEN)"')
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+                return True
+            return False
+
+        def _proxy(self, method: str, body: bytes | None = None) -> None:
+            url = f"http://{cfg.collector_host}:{cfg.collector_port}{self.path.replace('/api', '/v1', 1)}"
+            sent = {k: v for k, v in self.headers.items() if k.lower() in ('content-type', 'origin')}
+            try:
+                resp = collector.request(method, url, content=body, headers={**sent, **_collector_auth_headers()})
+            except httpx.HTTPError:
+                self.send_error(502, "Collector unavailable")
+                return
+            self.send_response(resp.status_code)
+            self.send_header('Content-Type', resp.headers.get('content-type', 'application/json'))
+            self.send_header('Content-Length', str(len(resp.content)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            self.wfile.write(resp.content)
+
         def do_GET(self):
-            # Proxy API requests to collector
+            if self._refused():
+                return
             if self.path.startswith('/api/'):
-                try:
-                    collector_url = f"http://{cfg.collector_host}:{cfg.collector_port}{self.path.replace('/api', '/v1')}"
-                    resp = httpx.get(collector_url, headers=_collector_auth_headers(), timeout=5.0)
-                    self.send_response(resp.status_code)
-                    for k, v in resp.headers.items():
-                        if k.lower() not in ('content-encoding', 'transfer-encoding', 'content-length'):
-                            self.send_header(k, v)
-                    self.end_headers()
-                    self.wfile.write(resp.content)
-                    return
-                except Exception:
-                    self.send_error(502, "Collector unavailable")
-                    return
-            
-            # Serve static files, fallback to index.html for SPA routing
-            if self.path == '/' or not self.path.startswith('/api'):
-                # Try to serve the requested file. Look it up by the URL path only: index.html links
-                # icons as e.g. /favicon.ico?v=7, and with the query string included no file matched,
-                # so those requests got index.html instead of the icon.
-                file_path = ui_dist_path / unquote(urlsplit(self.path).path).lstrip('/')
-                if file_path.is_file():
-                    return super().do_GET()
-                # If file doesn't exist, serve index.html (SPA routing)
+                return self._proxy('GET')
+            # Any path that is not a file is a page of the app. translate_path keeps the lookup inside ui_dist
+            # and ignores the query string (/favicon.ico?v=7).
+            if not Path(self.translate_path(self.path)).is_file():
                 self.path = '/index.html'
             return super().do_GET()
-        
+
+        def do_HEAD(self):
+            if not self._refused():
+                super().do_HEAD()
+
         def do_POST(self):
-            if self.path.startswith('/api/'):
-                try:
-                    content_length = int(self.headers.get('Content-Length', 0))
-                    body = self.rfile.read(content_length)
-                    collector_url = f"http://{cfg.collector_host}:{cfg.collector_port}{self.path.replace('/api', '/v1')}"
-                    resp = httpx.post(collector_url, content=body, headers={**dict(self.headers), **_collector_auth_headers()}, timeout=5.0)
-                    self.send_response(resp.status_code)
-                    for k, v in resp.headers.items():
-                        if k.lower() not in ('content-encoding', 'transfer-encoding', 'content-length'):
-                            self.send_header(k, v)
-                    self.end_headers()
-                    self.wfile.write(resp.content)
-                    return
-                except Exception:
-                    self.send_error(502, "Collector unavailable")
-                    return
-            return super().do_POST()
-    
+            if self._refused():
+                return
+            length = self.headers.get('Content-Length', '')
+            if not self.path.startswith('/api/'):
+                self.send_error(404)
+            elif not length.isdigit():
+                self.send_error(411)
+            elif int(length) > MAX_BODY_BYTES:
+                self.send_error(413)
+            else:
+                self._proxy('POST', self.rfile.read(int(length)))
+
     def run_server():
         try:
             with DashboardServer((cfg.ui_host, cfg.ui_port), SPAHandler) as httpd:

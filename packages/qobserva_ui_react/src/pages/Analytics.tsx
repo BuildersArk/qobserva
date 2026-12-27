@@ -1,17 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { apiService } from '../services/api';
-import DepthVsSuccess from '../components/charts/DepthVsSuccess';
-import CostQualityScatter from '../components/charts/CostQualityScatter';
-import HeatmapChart from '../components/charts/HeatmapChart';
-import GaugeChart from '../components/charts/GaugeChart';
-// BackendPerformance chart available for future use
-// import BackendPerformance from '../components/charts/BackendPerformance';
-import ProviderPerformanceLine from '../components/charts/ProviderPerformanceLine';
+import { useRuns } from '../utils/useRuns';
+import BackendComparison from '../components/BackendComparison';
+import MetricCard from '../components/MetricCard';
+import ProviderRuns from '../components/charts/ProviderRuns';
+import QualityScatter from '../components/charts/QualityScatter';
 import RuntimeTrend from '../components/charts/RuntimeTrend';
-import BackendRadar from '../components/charts/BackendRadar';
 import ShotsDistribution from '../components/charts/ShotsDistribution';
-import logoImage from '../assets/images/qoblogo.png';
+import { formatDuration } from '../utils/duration';
+import { median } from '../utils/median';
 
 interface Props {
   filters?: {
@@ -37,147 +33,63 @@ function toQuery(filters?: Props['filters'], extra?: Record<string, string | und
 export default function Analytics({ filters }: Props) {
   const navigate = useNavigate();
   
-  const { data: runs = [], isLoading } = useQuery({
-    queryKey: ['runs', filters, 'summary'],
-    queryFn: () => apiService.getRuns({ limit: 1000, ...(filters || {}), includeSummary: true }),
-    staleTime: 5000,
-  });
+  const { data: runs = [], isLoading } = useRuns(filters);
 
   if (isLoading) {
     return <div className="text-center py-12 text-dark-text-muted">Loading...</div>;
   }
 
-  const handleGaugeClick = (type: string) => {
-    if (type === 'success') {
-      navigate(`/runs-filtered${toQuery(filters, { type: 'success' })}`);
-    } else if (type === 'backends') {
-      navigate(`/runs-filtered${toQuery(filters, { type: 'backends' })}`);
-    } else if (type === 'runs') {
-      navigate(`/runs-filtered${toQuery(filters)}`);
-    }
-  };
-
-  const successRate = runs.length > 0 ? (runs.filter(r => r.status === 'success').length / runs.length * 100) : 0;
-  const uniqueBackends = new Set(runs.map(r => r.backend_name)).size;
+  const open = (extra?: Record<string, string>) => navigate(`/runs-filtered${toQuery(filters, extra)}`);
+  const succeeded = runs.filter((r) => r.status === 'success').length;
+  const runtime = median(runs.flatMap((r) => (r.summary?.runtime_ms ? [r.summary.runtime_ms] : [])));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <div>
-        <div className="flex items-center justify-between mb-2">
-          <h1 className="text-3xl font-bold text-white">Run Analytics</h1>
-          <img 
-            src={logoImage} 
-            alt="QObserva Logo" 
-            className="h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 lg:h-32 lg:w-32 xl:h-36 xl:w-36 object-contain flex-shrink-0"
-          />
-        </div>
-        <p className="text-dark-text-muted">Comprehensive analysis and trends of quantum run performance</p>
-      </div>
-      
-      {/* KPI Gauge Charts */}
-      <div className="grid grid-cols-3 gap-6">
-        <div 
-          className="card cursor-pointer hover:border-primary/50 transition-colors"
-          onClick={() => handleGaugeClick('success')}
-        >
-          <h3 className="text-lg font-semibold mb-4 text-white">Overall Success Rate</h3>
-          <GaugeChart 
-            value={successRate}
-            label="Success Rate"
-          />
-          <p className="text-xs text-dark-text-muted mt-2 text-center">Click to view successful runs</p>
-        </div>
-        <div 
-          className="card cursor-pointer hover:border-primary/50 transition-colors"
-          onClick={() => handleGaugeClick('backends')}
-        >
-          <h3 className="text-lg font-semibold mb-4 text-white">Active Backends</h3>
-          <GaugeChart 
-            value={uniqueBackends}
-            label="Backends"
-            max={Math.max(uniqueBackends, 10)}
-          />
-          <p className="text-xs text-dark-text-muted mt-2 text-center">Click to view backend statistics</p>
-        </div>
-        <div 
-          className="card cursor-pointer hover:border-primary/50 transition-colors"
-          onClick={() => handleGaugeClick('runs')}
-        >
-          <h3 className="text-lg font-semibold mb-4 text-white">Total Runs</h3>
-          <GaugeChart 
-            value={runs.length}
-            label="Runs"
-            max={Math.max(runs.length, 1000)}
-          />
-          <p className="text-xs text-dark-text-muted mt-2 text-center">Click to view all runs</p>
-        </div>
+        <h1 className="text-2xl font-semibold text-heading mb-1">Run Analytics</h1>
+        <p className="text-sm text-dark-text-muted">How your runs, backends and results compare over time</p>
       </div>
 
-      {/* Line Charts - Performance Trends */}
-      <div className="grid grid-cols-2 gap-6">
-        <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">Provider Performance Over Time</h3>
-          <p className="text-sm text-dark-text-muted mb-4">
-            Track run volume across different providers over time
-          </p>
-          <ProviderPerformanceLine runs={runs} baseFilters={filters} />
-        </div>
-        
-        <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">Average Runtime Trend</h3>
-          <p className="text-sm text-dark-text-muted mb-4">
-            Monitor average execution time trends over time
-          </p>
-          <RuntimeTrend runs={runs} baseFilters={filters} />
-        </div>
-      </div>
+      {runs.length === 0 ? (
+        <div className="card text-center py-12 text-dark-text-muted">No runs match these filters</div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+            <MetricCard label="Total runs" value={runs.length.toLocaleString()} clickable onClick={() => open()} />
+            <MetricCard label="Success rate" value={`${((succeeded / runs.length) * 100).toFixed(1)}%`} clickable onClick={() => open({ type: 'success' })} />
+            <MetricCard label="Backends" value={new Set(runs.map((r) => r.backend_name)).size.toLocaleString()} clickable onClick={() => open({ type: 'backends' })} />
+            <MetricCard label="Median runtime" value={runtime === null ? 'Not recorded' : formatDuration(runtime)} />
+          </div>
 
-      {/* Radar Chart - Multi-dimensional Backend Comparison */}
-      <div className="card">
-        <h3 className="text-lg font-semibold mb-4 text-white">Backend Multi-Dimensional Analysis</h3>
-        <p className="text-sm text-dark-text-muted mb-4">
-          Compare backends across multiple performance dimensions
-        </p>
-        <BackendRadar runs={runs} baseFilters={filters} />
-      </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <ProviderRuns runs={runs} onSelect={open} />
+            <RuntimeTrend runs={runs} />
+          </div>
 
-      {/* Scatter Plots */}
-      <div className="grid grid-cols-2 gap-6">
-        <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">Circuit Depth vs Success</h3>
-          <p className="text-sm text-dark-text-muted mb-4">
-            Relationship between circuit complexity and success rate
-          </p>
-          <DepthVsSuccess runs={runs} />
-        </div>
-        
-        <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">Cost vs Quality Trade-off</h3>
-          <p className="text-sm text-dark-text-muted mb-4">
-            Analyze the balance between execution cost and result quality
-          </p>
-          <CostQualityScatter runs={runs} />
-        </div>
-      </div>
+          <BackendComparison runs={runs} />
 
-      {/* Distribution Charts */}
-      <div className="grid grid-cols-2 gap-6">
-        <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">Shots Distribution</h3>
-          <p className="text-sm text-dark-text-muted mb-4">
-            Distribution of runs by shots range
-          </p>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <QualityScatter
+              runs={runs}
+              title="Circuit depth and result quality"
+              metric="qc.circuit.depth_post"
+              xLabel="Circuit depth"
+              formatX={(v) => v.toLocaleString()}
+              needs="A run needs its executed circuit and target_bitstrings in benchmark_params."
+            />
+            <QualityScatter
+              runs={runs}
+              title="Cost and result quality"
+              metric="qc.cost.estimated_usd"
+              xLabel="Cost (USD)"
+              formatX={(v) => `$${Number(v.toPrecision(3))}`}
+              needs="A run needs a reported cost and target_bitstrings in benchmark_params."
+            />
+          </div>
+
           <ShotsDistribution runs={runs} />
-        </div>
-        
-        <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">Backend Performance Heatmap</h3>
-          <p className="text-sm text-dark-text-muted mb-4">
-            Heatmap showing backend performance patterns
-          </p>
-          <HeatmapChart runs={runs} />
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 }

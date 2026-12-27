@@ -1,12 +1,10 @@
 import { useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { apiService } from '../services/api';
+import { RunFilters, useRuns } from '../utils/useRuns';
 import RunsTable, { RunsTableDownloadButton } from '../components/RunsTable';
 import BackendsTable, { BackendsTableDownloadButton } from '../components/BackendsTable';
 import ShotsScatter from '../components/charts/ShotsScatter';
 import { ArrowLeft } from 'lucide-react';
-import logoImage from '../assets/images/qoblogo.png';
 
 export default function FilteredRuns() {
   const [searchParams] = useSearchParams();
@@ -16,7 +14,7 @@ export default function FilteredRuns() {
   
   // Read all filters from URL params - use useMemo to create stable filter object
   const apiFilters = useMemo(() => {
-    const filters: any = { limit: 10000 };
+    const filters: RunFilters = {};
     
     const project = searchParams.get('project');
     const provider = searchParams.get('provider');
@@ -41,11 +39,7 @@ export default function FilteredRuns() {
     return filters;
   }, [searchParams, filterType]); // Re-compute when URL params change
   
-  const { data: runs = [], isLoading } = useQuery({
-    queryKey: ['runs', apiFilters],
-    queryFn: () => apiService.getRuns(apiFilters),
-    staleTime: 0, // Always refetch when filters change
-  });
+  const { data: runs = [], isLoading } = useRuns(apiFilters);
 
   // Compute backend stats once (used when filterType === 'backends'); must run unconditionally for Rules of Hooks
   const backendStats = useMemo(() => {
@@ -100,24 +94,19 @@ export default function FilteredRuns() {
             >
               <ArrowLeft size={20} className="text-dark-text-muted" />
             </button>
-            <h1 className="text-3xl font-bold text-white">{title}</h1>
+            <h1 className="text-2xl font-semibold text-heading">{title}</h1>
             <span className="text-dark-text-muted">({runs.length} runs)</span>
           </div>
-          <img 
-            src={logoImage} 
-            alt="QObserva Logo" 
-            className="h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 lg:h-32 lg:w-32 xl:h-36 xl:w-36 object-contain flex-shrink-0"
-          />
         </div>
 
         <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">Shots Distribution</h3>
+          <h3 className="font-semibold mb-4 text-heading">Shots Distribution</h3>
           <ShotsScatter runs={runs} />
         </div>
 
         <div className="card">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-white">Runs List</h3>
+            <h3 className="font-semibold text-heading">Runs List</h3>
             <RunsTableDownloadButton runs={runs} title="shots-runs" />
           </div>
           <RunsTable runs={runs} highlightShots={true} title="shots-runs" />
@@ -138,19 +127,14 @@ export default function FilteredRuns() {
             >
               <ArrowLeft size={20} className="text-dark-text-muted" />
             </button>
-            <h1 className="text-3xl font-bold text-white">{title}</h1>
+            <h1 className="text-2xl font-semibold text-heading">{title}</h1>
             <span className="text-dark-text-muted">({runs.length} runs across {new Set(runs.map(r => r.backend_name)).size} backends)</span>
           </div>
-          <img 
-            src={logoImage} 
-            alt="QObserva Logo" 
-            className="h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 lg:h-32 lg:w-32 xl:h-36 xl:w-36 object-contain flex-shrink-0"
-          />
         </div>
 
         <div className="card">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-white">Backend Statistics</h3>
+            <h3 className="font-semibold text-heading">Backend Statistics</h3>
             <BackendsTableDownloadButton backendStats={backendStats} />
           </div>
           <p className="text-sm text-dark-text-muted mb-4">Click on a backend row to filter by provider on the Home dashboard</p>
@@ -170,13 +154,13 @@ export default function FilteredRuns() {
         >
           <ArrowLeft size={20} className="text-dark-text-muted" />
         </button>
-        <h1 className="text-3xl font-bold text-white">{title}</h1>
+        <h1 className="text-2xl font-semibold text-heading">{title}</h1>
         <span className="text-dark-text-muted">({runs.length} runs)</span>
       </div>
 
       <div className="card">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-white">{title}</h3>
+          <h3 className="font-semibold text-heading">{title}</h3>
           <RunsTableDownloadButton runs={runs} title={title.toLowerCase().replace(/\s+/g, '-')} />
         </div>
         <RunsTable runs={runs} title={title.toLowerCase().replace(/\s+/g, '-')} />

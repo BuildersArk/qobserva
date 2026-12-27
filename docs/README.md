@@ -15,4 +15,4 @@ Documentation for QObserva: observability and benchmarking for quantum programs 
 ## Quick Links
 
 - **Examples:** [../examples/](../examples/) — SDK-specific example scripts.
-- **Status:** [../STATUS.md](../STATUS.md) — Project status and roadmap.
+- **What's new:** [../CHANGELOG.md](../CHANGELOG.md)

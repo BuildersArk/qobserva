@@ -48,6 +48,17 @@ def down(mode: str = typer.Option("native", help="Mode: native or docker")):
     from qobserva_local.cli import down as local_down
     local_down(mode=mode)
 
+@app.command(hidden=True)
+def sync(endpoint: str = typer.Option("", help="Ingest URL of your team (default: QOBSERVA_ENDPOINT)"),
+         project: str = typer.Option("", help="Only this project")):
+    """Copy the runs stored on this machine to a team server."""
+    if local_app is None:
+        console.print("[red]Error: qobserva-local not installed. Install sub-packages first.[/red]")
+        raise typer.Exit(1)
+
+    from qobserva_local.cli import sync as local_sync
+    local_sync(endpoint=endpoint, project=project)
+
 @app.command()
 def doctor():
     """Run health checks and diagnostics."""

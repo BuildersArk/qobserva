@@ -30,6 +30,7 @@ export interface RunSummary {
   runtime_ms?: number | null;
   metrics: Record<string, number>;
   benchmark_params: Record<string, number>;
+  error?: { type: string; message: string }; // why the run failed
 }
 
 export interface Algorithm {
@@ -55,6 +56,8 @@ export interface Event {
   created_at?: string;
   project: string;
   tags?: Record<string, string>;
+  // Added by the collector when a run is shown differently from how it was recorded
+  annotations?: { recorded_algorithm?: string | null; leading_zeros_restored?: boolean };
   backend: {
     provider: string;
     name: string;
@@ -192,6 +195,19 @@ export interface AnnealingArtifact {
   chain_break_method?: string;
 }
 
+export interface Settings {
+  data_dir: string;
+  data_dir_source: string;
+  runs?: number;
+  endpoint?: string;
+  token_required?: boolean;
+  python_version?: string;
+  qobserva_version?: string;
+  qobserva_agent_version?: string;
+  qobserva_collector_version?: string;
+  qobserva_local_version?: string;
+}
+
 export const apiService = {
   // List runs
   getRuns: async (params?: {
@@ -225,6 +241,17 @@ export const apiService = {
     return response.data;
   },
 
+  // Name (or, with an empty name, clear) the algorithm of stored runs
+  setAlgorithm: async (runIds: string[], algorithm: string): Promise<void> => {
+    await api.post('/runs/algorithm', { run_ids: runIds, algorithm });
+  },
+
+  // What the stored runs can be filtered by
+  getFilterOptions: async (): Promise<{ projects: string[]; providers: string[]; statuses: string[] }> => {
+    const response = await api.get('/filters');
+    return response.data;
+  },
+
   // Get list of algorithms
   getAlgorithms: async (): Promise<Algorithm[]> => {
     const response = await api.get('/algorithms');
@@ -232,14 +259,10 @@ export const apiService = {
   },
 
   // Get run details
-  getRun: async (_project: string, runId: string): Promise<{
+  getRun: async (runId: string): Promise<{
     event: Event;
     analysis: Analysis;
   }> => {
-    // Run IDs are unique, so the run_id-only endpoints return exactly what the
-    // /runs/{project}/{run_id}/... ones do. Pages often call this before the runs list
-    // (which supplies the project) has loaded; asking with project "default" then gave a
-    // 404 and a second round-trip on every Run Details and Compare page.
     const [eventRes, analysisRes] = await Promise.all([
       api.get(`/runs/${runId}`),
       api.get(`/runs/${runId}/analysis`),
@@ -257,14 +280,7 @@ export const apiService = {
   },
 
   // Get settings
-  getSettings: async (): Promise<{
-    data_dir: string;
-    data_dir_source: string;
-    qobserva_version?: string;
-    qobserva_agent_version?: string;
-    qobserva_collector_version?: string;
-    qobserva_local_version?: string;
-  }> => {
+  getSettings: async (): Promise<Settings> => {
     const response = await api.get('/settings');
     return response.data;
   },

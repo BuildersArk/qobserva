@@ -16,7 +16,7 @@ export default function ExecutionTimeBreakdown({
   const format = (v: number) => `${v.toFixed(2)} s`;
   return (
     <div className="card">
-      <h3 className="text-lg font-semibold mb-2 text-white">Execution time breakdown</h3>
+      <h3 className="font-semibold mb-2 text-heading">Execution time breakdown</h3>
       <p className="text-sm text-dark-text-muted mb-4">
         Provider-reported time spent in CPU, QPU, queue, and post-processing. Shown when the backend supplies this metadata (e.g. IBM cloud/hardware).
       </p>

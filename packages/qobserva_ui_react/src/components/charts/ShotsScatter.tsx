@@ -8,10 +8,10 @@ interface Props {
 }
 
 const COLORS = {
-  success: '#10b981',
-  failed: '#ef4444',
-  cancelled: '#6b7280',
-  default: '#3b82f6',
+  success: 'var(--chart-success)',
+  failed: 'var(--chart-error)',
+  cancelled: 'var(--chart-neutral)',
+  default: 'var(--chart-1)',
 };
 
 export default function ShotsScatter({ runs }: Props) {
@@ -45,19 +45,19 @@ export default function ShotsScatter({ runs }: Props) {
       const data = payload[0].payload;
       return (
         <div className="bg-dark-surface border border-primary/30 rounded-lg p-3 shadow-xl z-50 min-w-[200px]">
-          <p className="text-white font-semibold mb-2">{data.formattedDate || new Date(data.createdAt).toLocaleString()}</p>
+          <p className="text-heading font-semibold mb-2">{data.formattedDate || new Date(data.createdAt).toLocaleString()}</p>
           <div className="space-y-1 text-sm">
             <p className="text-dark-text-muted">
               Shots: <span className="text-primary font-semibold">{data.shots.toLocaleString()}</span>
             </p>
             <p className="text-dark-text-muted">
-              Status: <span className="text-white font-medium capitalize">{data.status}</span>
+              Status: <span className="text-heading font-medium capitalize">{data.status}</span>
             </p>
             <p className="text-dark-text-muted">
-              Backend: <span className="text-white font-medium">{data.backend}</span>
+              Backend: <span className="text-heading font-medium">{data.backend}</span>
             </p>
             <p className="text-dark-text-muted">
-              Project: <span className="text-white font-medium">{data.project}</span>
+              Project: <span className="text-heading font-medium">{data.project}</span>
             </p>
             <p className="text-xs text-primary/70 mt-2 pt-2 border-t border-dark-border cursor-pointer">
               Click dot to view details
@@ -94,7 +94,7 @@ export default function ShotsScatter({ runs }: Props) {
           cy={cy || 0}
           r={6}
           fill={fillColor}
-          stroke="#1e293b"
+          stroke="var(--chart-tooltip)"
           strokeWidth={2}
           className="hover:r-7 hover:stroke-primary transition-all duration-150"
         />
@@ -105,41 +105,41 @@ export default function ShotsScatter({ runs }: Props) {
   return (
     <ResponsiveContainer width="100%" height={500}>
       <LineChart data={data}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+        <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
         <XAxis 
           type="number"
           dataKey="x"
           name="Time"
-          stroke="#94a3b8"
-          tick={{ fill: '#94a3b8', fontSize: 12 }}
+          stroke="var(--chart-axis)"
+          tick={{ fill: 'var(--chart-axis)', fontSize: 12 }}
           domain={['dataMin', 'dataMax']}
           scale="time"
           tickFormatter={(value) => {
             return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
           }}
-          label={{ value: 'Time', position: 'insideBottom', offset: -5, fill: '#94a3b8' }}
+          label={{ value: 'Time', position: 'insideBottom', offset: -5, fill: 'var(--chart-axis)' }}
         />
         <YAxis 
           type="number"
           dataKey="y"
           name="Shots"
-          stroke="#94a3b8"
-          tick={{ fill: '#94a3b8', fontSize: 12 }}
-          label={{ value: 'Shots', angle: -90, position: 'insideLeft', fill: '#94a3b8' }}
+          stroke="var(--chart-axis)"
+          tick={{ fill: 'var(--chart-axis)', fontSize: 12 }}
+          label={{ value: 'Shots', angle: -90, position: 'insideLeft', fill: 'var(--chart-axis)' }}
         />
-        <Tooltip content={<CustomTooltip />} cursor={{ strokeDasharray: '3 3', stroke: '#3b82f6' }} />
+        <Tooltip content={<CustomTooltip />} cursor={{ strokeDasharray: '3 3', stroke: 'var(--chart-1)' }} />
         {/* Line connecting the dots */}
         <Line
           type="monotone"
           dataKey="shots"
-          stroke="#3b82f6"
+          stroke="var(--chart-1)"
           strokeWidth={2}
           strokeOpacity={0.5}
           dot={renderDot}
           activeDot={{ 
             r: 8, 
-            fill: '#3b82f6', 
-            stroke: '#1e293b', 
+            fill: 'var(--chart-1)', 
+            stroke: 'var(--chart-tooltip)', 
             strokeWidth: 2,
             style: { cursor: 'pointer' }
           }}

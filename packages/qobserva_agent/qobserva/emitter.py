@@ -36,6 +36,17 @@ def _flush_timeout_s() -> float:
     except ValueError:
         return 5.0
 
+def _refusal(exc: BaseException) -> str | None:
+    """Why the server said no (invalid API key, plan limit, ...), when it answered with a reason."""
+    response = getattr(exc, "response", None)
+    if response is None:
+        return None
+    try:
+        detail = response.json().get("detail")
+    except Exception:
+        detail = None
+    return detail if isinstance(detail, str) else f"HTTP {response.status_code}"
+
 def _warn_once(exc: BaseException, endpoint: str | None) -> None:
     """Tell the user (once per process) that telemetry is not reaching the collector."""
     global _warned
@@ -43,9 +54,11 @@ def _warn_once(exc: BaseException, endpoint: str | None) -> None:
         return
     _warned = True
     target = endpoint or os.getenv("QOBSERVA_ENDPOINT") or "the local collector"
+    reason = _refusal(exc)
+    hint = "" if reason else " Is the collector running? Start it with `qobserva up`."
     print(
-        f"QObserva: could not record run telemetry to {target} ({type(exc).__name__}: {exc}). "
-        "Your program is unaffected. Is the collector running? Start it with `qobserva up`.",
+        f"QObserva: could not record run telemetry to {target} ({reason or f'{type(exc).__name__}: {exc}'}). "
+        f"Your program is unaffected.{hint}",
         file=sys.stderr,
     )
 

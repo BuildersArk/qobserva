@@ -23,7 +23,8 @@ export function exportToCSV(data: any[], filename: string) {
         if (value === null || value === undefined) {
           return '';
         }
-        const stringValue = String(value);
+        // A cell that starts like a formula would run in Excel or Sheets: a leading ' makes it text.
+        const stringValue = typeof value === 'string' && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
         // Escape quotes and wrap in quotes if contains comma, quote, or newline
         if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
           return `"${stringValue.replace(/"/g, '""')}"`;

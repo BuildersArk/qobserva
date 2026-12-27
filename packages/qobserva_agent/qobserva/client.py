@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 from urllib.parse import urlparse
-import httpx
 
 # Connecting to a healthy collector is near-instant; cap the connect phase so an
 # unreachable collector fails fast instead of waiting out the full request timeout.
@@ -23,6 +22,8 @@ class QObservaClient:
         return min(self.timeout_s, cap)
 
     def ingest(self, event: Dict[str, Any]) -> Dict[str, Any]:
+        import httpx  # slow to import; loaded on the delivery thread, not when the program starts
+
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"

@@ -38,7 +38,7 @@ export default function RuntimeMetrics({ runtimeMs, queueMs, runtimePerShot, cla
 
   return (
     <div className="card">
-      <h3 className="text-lg font-semibold mb-4 text-white">Runtime & Execution Behavior</h3>
+      <h3 className="font-semibold mb-4 text-heading">Runtime & Execution Behavior</h3>
       <p className="text-sm text-dark-text-muted mb-4">
         Runtime analysis helps identify if backend is slow or circuit is slow. Classification is heuristic.
       </p>

@@ -9,7 +9,7 @@ export default function AnnealingDetails({ annealing }: Props) {
   const cbf = annealing.chain_break_fraction;
   return (
     <div className="card">
-      <h3 className="text-lg font-semibold mb-2 text-white">Embedding &amp; Chain Breaks</h3>
+      <h3 className="font-semibold mb-2 text-heading">Embedding &amp; Chain Breaks</h3>
       <p className="text-sm text-dark-text-muted mb-4">
         How the problem was mapped onto physical qubits. Each logical variable becomes a chain of qubits;
         a broken chain means its qubits disagreed and the value had to be repaired.

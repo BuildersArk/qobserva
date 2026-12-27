@@ -65,13 +65,13 @@ export default function BackendsTable({ runs }: Props) {
       <table className="w-full">
         <thead>
           <tr className="border-b border-dark-border">
-            <th className="text-left py-3 px-4 text-sm font-semibold text-dark-text-muted">Backend Name</th>
-            <th className="text-left py-3 px-4 text-sm font-semibold text-dark-text-muted">Provider</th>
-            <th className="text-right py-3 px-4 text-sm font-semibold text-dark-text-muted">Total Runs</th>
-            <th className="text-right py-3 px-4 text-sm font-semibold text-dark-text-muted">Success</th>
-            <th className="text-right py-3 px-4 text-sm font-semibold text-dark-text-muted">Failed</th>
-            <th className="text-right py-3 px-4 text-sm font-semibold text-dark-text-muted">Cancelled</th>
-            <th className="text-right py-3 px-4 text-sm font-semibold text-dark-text-muted">Success Rate</th>
+            <th className="text-left py-2 px-3 text-xs font-medium text-dark-text-muted">Backend Name</th>
+            <th className="text-left py-2 px-3 text-xs font-medium text-dark-text-muted">Provider</th>
+            <th className="text-right py-2 px-3 text-xs font-medium text-dark-text-muted">Total Runs</th>
+            <th className="text-right py-2 px-3 text-xs font-medium text-dark-text-muted">Success</th>
+            <th className="text-right py-2 px-3 text-xs font-medium text-dark-text-muted">Failed</th>
+            <th className="text-right py-2 px-3 text-xs font-medium text-dark-text-muted">Cancelled</th>
+            <th className="text-right py-2 px-3 text-xs font-medium text-dark-text-muted">Success Rate</th>
           </tr>
         </thead>
         <tbody>
@@ -81,33 +81,33 @@ export default function BackendsTable({ runs }: Props) {
               <tr
                 key={backend.backend_name}
                 onClick={() => handleBackendClick(backend.provider)}
-                className="border-b border-dark-border hover:bg-primary/10 hover:border-primary/30 cursor-pointer transition-all duration-150"
+                className="border-b border-dark-border/60 last:border-0 hover:bg-dark-raised/70 cursor-pointer transition-colors"
               >
-                <td className="py-3 px-4 text-sm text-dark-text font-medium">
+                <td className="py-2.5 px-3 text-sm text-dark-text font-medium">
                   {backend.backend_name}
                 </td>
-                <td className="py-3 px-4 text-sm text-dark-text">
+                <td className="py-2.5 px-3 text-sm text-dark-text">
                   {backend.provider}
                 </td>
-                <td className="py-3 px-4 text-sm text-dark-text text-right">
+                <td className="py-2.5 px-3 text-sm text-dark-text text-right">
                   {backend.total.toLocaleString()}
                 </td>
-                <td className="py-3 px-4 text-right">
+                <td className="py-2.5 px-3 text-right">
                   <span className="text-sm text-success font-medium">
                     {backend.success.toLocaleString()}
                   </span>
                 </td>
-                <td className="py-3 px-4 text-right">
+                <td className="py-2.5 px-3 text-right">
                   <span className="text-sm text-error font-medium">
                     {backend.failed.toLocaleString()}
                   </span>
                 </td>
-                <td className="py-3 px-4 text-right">
+                <td className="py-2.5 px-3 text-right">
                   <span className="text-sm text-dark-text-muted font-medium">
                     {backend.cancelled.toLocaleString()}
                   </span>
                 </td>
-                <td className="py-3 px-4 text-right">
+                <td className="py-2.5 px-3 text-right">
                   <span className={`text-sm font-semibold ${
                     successRate >= 80 ? 'text-success' : successRate >= 50 ? 'text-warning' : 'text-error'
                   }`}>

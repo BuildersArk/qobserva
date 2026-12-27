@@ -18,7 +18,7 @@ export default function ExpectationValues({ expectations }: Props) {
 
   return (
     <div className="card">
-      <h3 className="text-lg font-semibold mb-2 text-white">Expectation Values</h3>
+      <h3 className="font-semibold mb-2 text-heading">Expectation Values</h3>
       <p className="text-sm text-dark-text-muted mb-4">
         Observable values returned by the run (e.g. Estimator results, <span className="font-mono">expval</span> measurements).
         Labels are the observable when the SDK reports it, otherwise the position in the result.

@@ -2,36 +2,140 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Themes. Dark is the default; <html data-theme="light"> selects light (utils/theme.ts). */
+/* .theme-dark keeps one part dark in both themes: the sidebar. */
+:root,
+.theme-dark {
+  color-scheme: dark;
+  --bg: 10 13 20;
+  --surface: 17 22 35;
+  --raised: 25 32 49;
+  --border: 36 44 64;
+  --text: 213 220 233;
+  --text-muted: 139 150 173;
+  --heading: 245 247 252;
+  --primary: 91 140 255;
+  --primary-strong: 47 98 224;
+  --success: 52 199 140;
+  --warning: 240 176 64;
+  --error: 247 104 111;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
+  /* Charts: checked for contrast and colour blindness on the card surface of each theme. */
+  --chart-1: #5b8cff;
+  --chart-2: #12a594;
+  --chart-3: #c98a1b;
+  --chart-4: #9a7bf0;
+  --chart-5: #e0568f;
+  --chart-6: #6fa32a;
+  --chart-success: #22a06b;
+  --chart-error: #e5484d;
+  --chart-warning: #f0b040;
+  --chart-neutral: #6b7790;
+  --chart-grid: #222a3d;
+  --chart-axis: #8b96ad;
+  --chart-text: #d5dce9;
+  --chart-tooltip: #192031;
+}
+/* .theme-light keeps one part light in both themes: reports, which are made for paper. */
+:root[data-theme="light"],
+.theme-light {
+  color-scheme: light;
+  --bg: 245 247 250;
+  --surface: 255 255 255;
+  --raised: 240 243 248;
+  --border: 222 227 236;
+  --text: 45 55 75;
+  --text-muted: 95 107 130;
+  --heading: 15 23 42;
+  --primary: 42 91 215;
+  --primary-strong: 33 75 186;
+  --success: 12 122 80;
+  --warning: 156 95 6;
+  --error: 200 38 48;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05);
+  --shadow-pop: 0 12px 32px rgb(15 23 42 / 0.16);
+  --chart-1: #2a5bd7;
+  --chart-2: #0e9f8e;
+  --chart-3: #b7791f;
+  --chart-4: #7c4ddb;
+  --chart-5: #d6457f;
+  --chart-6: #4f8a10;
+  --chart-success: #16915f;
+  --chart-error: #d63a42;
+  --chart-warning: #b7791f;
+  --chart-neutral: #8a94a8;
+  --chart-grid: #e8ecf3;
+  --chart-axis: #5f6b82;
+  --chart-text: #2d374b;
+  --chart-tooltip: #ffffff;
+}
+
 @layer base {
   body {
-    @apply bg-dark-bg text-dark-text font-sans;
+    @apply bg-dark-bg text-dark-text font-sans antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply tracking-tight;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary/60;
   }
 }
 
 @layer components {
   .card {
-    @apply bg-dark-surface border border-dark-border rounded-lg p-6;
+    @apply bg-dark-surface border border-dark-border rounded-xl p-5 shadow-card;
   }
-  
+
   .metric-card {
-    @apply bg-dark-surface border border-dark-border rounded-lg p-6 hover:border-primary/50 transition-colors;
+    @apply bg-dark-surface border border-dark-border rounded-xl p-4 shadow-card transition-colors;
   }
-  
+
+  /* A figure inside a card: no second box around it. */
+  .card .metric-card {
+    @apply bg-dark-raised/60 border-transparent shadow-none;
+  }
+
   .btn-primary {
-    @apply bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-lg font-medium transition-colors;
+    @apply bg-primary-dark hover:bg-primary-dark/90 text-white text-sm px-3.5 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
   }
-  
+
   .btn-secondary {
-    @apply bg-dark-surface border border-dark-border hover:border-primary/50 text-dark-text px-4 py-2 rounded-lg font-medium transition-colors;
+    @apply bg-dark-surface border border-dark-border hover:bg-dark-raised text-dark-text text-sm px-3.5 py-2 rounded-lg font-medium transition-colors;
+  }
+
+  .field {
+    @apply bg-dark-surface border border-dark-border rounded-lg px-3 py-1.5 text-sm text-dark-text hover:border-dark-text-muted/50 focus:outline-none focus:border-primary transition-colors;
   }
 }
 
-/* Improve native date input calendar icon visibility on dark backgrounds (Chrome/Edge/Safari) */
+/* The native calendar icon follows color-scheme. */
 .qobserva-date-input::-webkit-calendar-picker-indicator {
-  filter: invert(1);
-  opacity: 0.9;
+  opacity: 0.8;
   cursor: pointer;
 }
-.qobserva-date-input::-webkit-calendar-picker-indicator:hover {
-  opacity: 1;
+
+/* Reports print as they are shown: only the paper, at its own width. */
+.report-paper {
+  width: 780px;
+  padding: 40px;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+@media print {
+  @page { margin: 12mm; }
+  /* Also in the dark theme, whose colour scheme would paint the page margins dark */
+  :root { color-scheme: light !important; }
+  html, body { background: #fff !important; }
+  .report-paper {
+    width: 700px;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .report-keep, .report-paper tr { break-inside: avoid; }
+  .report-paper h2 { break-after: avoid; }
+  .report-paper thead { display: table-header-group; }
 }

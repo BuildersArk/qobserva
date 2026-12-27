@@ -12,7 +12,9 @@ Canonical reference for Python and SDK version support.
 
 Each ✅ below means the SDK's example script ran on Windows and QObserva recorded the run correctly (counts or energies, shots, backend). These runs were done in September 2026 with the SDK versions listed.
 
-| SDK | Version tested | 3.12 | 3.13 | 3.14 | Notes |
+QObserva 0.2.0 was tested on Python 3.12 in December 2026 with qiskit 2.6.3 (+ qiskit-aer 0.18.4, qiskit-ibm-runtime 0.53.0), amazon-braket-sdk 1.129.0, cirq 1.8.0, pennylane 0.45.1, pyquil 4.24.0 and dimod 0.12.24. QObserva's core tests also passed on 3.13 and 3.14.
+
+| SDK | Version tested (September 2026) | 3.12 | 3.13 | 3.14 | Notes |
 |-----|----------------|------|------|------|-------|
 | **Qiskit** | qiskit 2.5.2 (+ qiskit-aer 0.17.2, qiskit-ibm-runtime 0.49.0) | ✅ | ✅ | ✅ | |
 | **Braket** | amazon-braket-sdk 1.127.1 | ✅ | ✅ | ✅ | Python 3.14 is now supported (the old Pydantic v1 limitation is gone). |

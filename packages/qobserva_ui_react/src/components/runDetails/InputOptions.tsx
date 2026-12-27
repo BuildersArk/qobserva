@@ -12,7 +12,7 @@ export default function InputOptions({ options }: Props) {
   return (
     <div className="card">
       <button onClick={() => setOpen(!open)} className="w-full flex items-center justify-between text-left">
-        <h3 className="text-lg font-semibold text-white">Input Options</h3>
+        <h3 className="font-semibold text-heading">Input Options</h3>
         {open ? <ChevronUp className="text-dark-text-muted" /> : <ChevronDown className="text-dark-text-muted" />}
       </button>
       {open && (

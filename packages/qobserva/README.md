@@ -62,14 +62,15 @@ QObserva provides standardized telemetry, metrics, and visualizations for quantu
 
 - **Decorator-first instrumentation**: `@observe_run()` decorator with a simple API
 - **Multi-SDK support**: Qiskit, Braket, Cirq, PennyLane, pyQuil, D-Wave (all tested)
-- **Professional React dashboard**: Modern dark-themed UI with diverse visualizations
-  - Home dashboard with KPIs, trends, and run tables
-  - Analytics dashboard with performance metrics and comparisons
-  - Algorithm analytics for cross-SDK algorithm comparison
-  - Run details with comprehensive quantum metrics
-  - Compare runs side-by-side, search and filter, PDF report generation
+- **Dashboard** with a dark and a light theme
+  - Home with recent runs, runs over time and the most used backends
+  - Run Details in tabs: Results, Statistics, Circuit, Execution and Details, with a drawn circuit diagram
+  - Compare two runs side by side: outcomes, circuits, gates and setup
+  - Run Analytics per backend, and Algorithm Analytics across SDKs
+  - Reports: summary, benchmark, reliability or one run, saved as PDF or CSV
+  - Search and filter
 - **Local-first**: Everything runs locally, no cloud required
-- **Standardized schema**: Common event format across all SDKs
+- **Standardized schema**: Common event format across all SDKs, recorded through the open-source [OpenQLogbook](https://github.com/openqlogbook/spec) format
 - **One-command setup**: `qobserva up` starts collector and dashboard
 - **Energy metrics**: D-Wave optimization metrics (energy, approximation ratio)
 - **Comprehensive metrics**: Entropy, top-K dominance, shot efficiency, runtime analysis
@@ -105,10 +106,13 @@ Add an `"algorithm"` tag (e.g. `"vqe"`, `"grover"`, `"qaoa"`) to enable algorith
 
 Open http://localhost:3000 for:
 
-- **Home**: Real-time run metrics, KPIs, success rate trends
-- **Analytics**: Performance analysis and trends
-- **Algorithms**: Algorithm-specific metrics and cross-SDK comparison (with algorithm tags)
-- **Compare**: Side-by-side run comparison, search and filter
+- **Home**: all runs at a glance, runs over time and the most used backends
+- **Search Runs**: find runs by project, backend, SDK, algorithm or job ID
+- **Compare**: two runs side by side, with outcomes, circuits, gates and setup
+- **Run Analytics**: backends by results and median runtime
+- **Algorithm Analytics**: the same algorithm across SDKs (add an `algorithm` tag, or name runs in the dashboard)
+- **Reports**: summary, benchmark, reliability or single-run reports, as PDF or CSV
+- **Settings**: theme, where your data is stored, and the installed versions
 
 ## Architecture
 
@@ -135,7 +139,7 @@ pip install qobserva-agent[dwave]
 
 ### Python Version Compatibility
 
-Verified by running each SDK's example on Python 3.12, 3.13 and 3.14 (September 2026):
+QObserva 0.2.0 was tested with all six SDKs on Python 3.12 (December 2026). The SDKs were last checked on 3.13 and 3.14 in September 2026:
 
 | SDK | 3.12 | 3.13 | 3.14 |
 |-----|------|------|------|
@@ -181,6 +185,7 @@ If you encounter bugs, have questions, or would like to request features for the
 ## License
 
 The `qobserva` meta-package and CLI are provided under the
-**QObserva Community License v1.0** (source-available). See the `LICENSE` file in this
+**QObserva Community License v2.0** (source-available): free for one person, including at work.
+For team use, contact support@qobserva.com. See the `LICENSE` file in this
 package for full terms. Commercial hosting, distribution of modified versions, or
 commercial products based on QObserva require a separate license from BuildersArk LLC.

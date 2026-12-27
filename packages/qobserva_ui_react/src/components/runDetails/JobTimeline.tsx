@@ -1,4 +1,5 @@
 import MetricCard from '../MetricCard';
+import { formatDuration } from '../../utils/duration';
 import type { Event } from '../../services/api';
 
 interface Props {
@@ -14,12 +15,6 @@ function toDate(v?: string): Date | null {
   if (!v) return null;
   const d = new Date(v);
   return Number.isNaN(d.getTime()) ? null : d;
-}
-
-function formatDuration(ms: number): string {
-  if (ms < 1000) return `${Math.round(ms)} ms`;
-  if (ms < 120000) return `${(ms / 1000).toFixed(2)} s`;
-  return `${(ms / 60000).toFixed(1)} min`;
 }
 
 export default function JobTimeline({ execution }: Props) {
@@ -57,7 +52,7 @@ export default function JobTimeline({ execution }: Props) {
 
   return (
     <div className="card">
-      <h3 className="text-lg font-semibold mb-2 text-white">Job Timeline</h3>
+      <h3 className="font-semibold mb-2 text-heading">Job Timeline</h3>
       <p className="text-sm text-dark-text-muted mb-4">
         Timestamps reported by the provider{tl.source && SOURCE_TEXT[tl.source] ? ` for this ${SOURCE_TEXT[tl.source]}` : ''}
         {chunks ? ', and the QPU chunk timing' : spans ? ', and the QPU execution spans' : ''}. Times are shown in your local time zone.

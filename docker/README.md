@@ -100,7 +100,7 @@ curl http://localhost:8080/v1/health
 
 Expected response:
 ```json
-{"status":"ok","version":"0.1.0"}
+{"status":"ok","pid":1}
 ```
 
 **UI Accessibility:**

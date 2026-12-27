@@ -1,13 +1,17 @@
-import { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
-import { apiService } from '../services/api';
 import MetricCard from '../components/MetricCard';
-import StatusDistribution from '../components/charts/StatusDistribution';
+import StatusSummary from '../components/StatusSummary';
 import RunsTable, { RunsTableDownloadButton } from '../components/RunsTable';
-import SuccessTrend from '../components/charts/SuccessTrend';
+import { useRemembered } from '../utils/pageMemory';
+import { useHost } from '../utils/host';
+import { useRuns } from '../utils/useRuns';
 import { matchesRunSearch } from '../utils/runSearch';
+
+// The figures and the table do not wait for the chart library.
+const RunsOverTime = lazy(() => import('../components/charts/RunsOverTime'));
+const GetStarted = lazy(() => import('./GetStarted'));
 
 interface Props {
   filters?: {
@@ -22,31 +26,28 @@ interface Props {
 
 export default function Home({ filters = {} }: Props) {
   const navigate = useNavigate();
+  const host = useHost();
   
   // All hooks must be called before any early returns
-  const [filteredStatus, setFilteredStatus] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [filteredStatus, setFilteredStatus] = useRemembered<string | null>('status', null);
+  const [searchTerm, setSearchTerm] = useRemembered('search', '');
   
-  // Create a stable query key from filters
-  const queryKey = useMemo(() => {
-    return ['runs', JSON.stringify(filters)];
-  }, [filters]);
-
-  const { data: runs = [], isLoading } = useQuery({
-    queryKey,
-    queryFn: () => {
-      return apiService.getRuns({ 
-        limit: 1000, // Increased to get all filtered runs
-        ...filters,
-      });
-    },
-    staleTime: 0, // Always refetch when filters change
-    refetchOnWindowFocus: false,
-  });
+  const { data: runs = [], isLoading, isError } = useRuns(filters);
 
   if (isLoading) {
     return <div className="text-center py-12 text-dark-text-muted">Loading...</div>;
   }
+
+  if (isError) {
+    return (
+      <div className="card text-center py-12">
+        <h1 className="text-lg font-semibold text-heading mb-2">The runs could not be loaded</h1>
+        <p className="text-sm text-dark-text-muted">{host.unavailable}</p>
+      </div>
+    );
+  }
+
+  if (runs.length === 0 && !Object.values(filters).some(Boolean)) return <>{host.firstRun ?? <GetStarted />}</>;
 
   // Calculate KPIs
   const totalRuns = runs.length;
@@ -73,23 +74,23 @@ export default function Home({ filters = {} }: Props) {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* KPI Cards */}
-      <div className="grid grid-cols-5 gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
         <MetricCard 
-          label="Total Runs" 
+          label="Total runs" 
           value={totalRuns.toLocaleString()} 
           clickable
           onClick={() => navigate(buildFilterQuery('all'))}
         />
         <MetricCard 
-          label="Success Rate" 
+          label="Success rate" 
           value={`${avgSuccess.toFixed(1)}%`} 
           clickable
           onClick={() => navigate(buildFilterQuery('success'))}
         />
         <MetricCard 
-          label="Avg Shots" 
+          label="Average shots" 
           value={avgShots.toLocaleString()} 
           clickable
           onClick={() => navigate(buildFilterQuery('shots'))}
@@ -101,56 +102,46 @@ export default function Home({ filters = {} }: Props) {
           onClick={() => navigate(buildFilterQuery('backends'))}
         />
         <MetricCard 
-          label="Total Shots" 
+          label="Total shots" 
           value={totalShots.toLocaleString()} 
           clickable
           onClick={() => navigate(buildFilterQuery('shots'))}
         />
       </div>
 
-      {/* Charts Row 1 */}
-      <div className="grid grid-cols-2 gap-6">
-        <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">Success Rate Trend</h3>
-          <SuccessTrend runs={runs} />
-        </div>
-        
-        <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">Runs by Status</h3>
-          <StatusDistribution 
-            runs={runs} 
-            onSliceClick={(status) => {
-              setFilteredStatus(status);
-            }}
-          />
-        </div>
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        <div className="xl:col-span-2"><Suspense fallback={<div className="card h-full min-h-[18rem]" />}><RunsOverTime runs={runs} /></Suspense></div>
+        <StatusSummary
+          runs={runs}
+          selected={filteredStatus}
+          onSelect={setFilteredStatus}
+          onAllBackends={() => navigate(buildFilterQuery('backends'))}
+        />
       </div>
 
       {/* Recent Runs Table */}
       <div className="card">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-white">
+        <div className="flex items-center gap-3 mb-3">
+          <h3 className="font-semibold text-heading whitespace-nowrap">
             {filteredStatus ? `${filteredStatus.charAt(0).toUpperCase() + filteredStatus.slice(1)} Runs` : 'Recent Runs'}
-            {filteredStatus && (
-              <button
-                onClick={() => setFilteredStatus(null)}
-                className="ml-4 text-sm text-primary hover:underline"
-              >
-                Clear filter
-              </button>
-            )}
           </h3>
+          {filteredStatus && (
+            <button type="button" onClick={() => setFilteredStatus(null)} className="text-sm text-primary hover:underline whitespace-nowrap">
+              Clear filter
+            </button>
+          )}
+          <div className="relative flex-1 max-w-md ml-auto">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-dark-text-muted" size={15} />
+            <input
+              type="text"
+              aria-label="Search these runs"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Run ID, job ID, project, SDK, backend..."
+              className="field w-full pl-9"
+            />
+          </div>
           <RunsTableDownloadButton runs={displayedRuns} />
-        </div>
-        <div className="relative mb-4">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-dark-text-muted" size={16} />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search these runs by run ID, job ID, project, SDK, provider, backend, or status..."
-            className="w-full bg-dark-bg border border-dark-border rounded-lg pl-10 pr-4 py-2 text-sm text-dark-text focus:outline-none focus:border-primary/50"
-          />
         </div>
         {searchTerm.trim() && displayedRuns.length === 0 && (
           <p className="text-sm text-dark-text-muted mb-4">No runs match "{searchTerm.trim()}".</p>

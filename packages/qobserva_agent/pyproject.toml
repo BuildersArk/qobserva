@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "qobserva-agent"
-version = "0.1.5"
+version = "0.2.0"
 description = "QObserva agent: decorator-first telemetry for quantum runs (Qiskit, Braket, Cirq, PennyLane, pyQuil, D-Wave)."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -30,6 +30,7 @@ classifiers = [
   "Topic :: Software Development :: Libraries",
 ]
 dependencies = [
+  "openqlogbook>=0.1.0,<0.2",
   "httpx>=0.26.0",
   "pydantic>=2.6.0",
   "jsonschema>=4.21.0",
@@ -58,14 +59,6 @@ dev = ["pytest>=8.0.0", "ruff>=0.6.0"]
 
 [project.scripts]
 qobserva-agent = "qobserva.agent_cli:app"
-
-[project.entry-points."qobserva.adapters"]
-qiskit = "qobserva.adapters.qiskit_adapter:QiskitAdapter"
-braket = "qobserva.adapters.braket_adapter:BraketAdapter"
-cirq = "qobserva.adapters.cirq_adapter:CirqAdapter"
-pennylane = "qobserva.adapters.pennylane_adapter:PennyLaneAdapter"
-pyquil = "qobserva.adapters.pyquil_adapter:PyQuilAdapter"
-dwave = "qobserva.adapters.dwave_adapter:DWaveAdapter"
 
 [project.urls]
 Homepage = "https://qobserva.com"
